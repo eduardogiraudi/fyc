@@ -787,3 +787,64 @@ func TestShellCommandIsCoveredByTheTreePass(t *testing.T) {
 		t.Fatalf("file = %q, want the pre-turn content", data)
 	}
 }
+
+// An ignored directory is not walked: node_modules/.venv would otherwise spend
+// the whole file budget on artifacts the journal never records, and the walk cap
+// would stop the pass before the files that do matter.
+func TestWalkPrunesIgnoredDirectories(t *testing.T) {
+	s, root := journalSession(t, undoHistory())
+	if err := os.WriteFile(filepath.Join(root, ".gitignore"), []byte("node_modules/\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	nm := filepath.Join(root, "node_modules")
+	if err := os.MkdirAll(nm, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 50; i++ {
+		if err := os.WriteFile(filepath.Join(nm, fmt.Sprintf("f%02d.js", i)), []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(root, "a.txt"), []byte("original\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ig := tools.LoadWorkspaceIgnore([]string{root})
+	s.journal.BeginTurn(1)
+	s.journal.Sync(root, ig)
+	if s.journal.incomplete(1) {
+		t.Fatal("an ignored tree made the snapshot partial")
+	}
+	if _, ok := s.journal.manifest[changeKey(root, "a.txt")]; !ok {
+		t.Fatal("the walk stopped before a.txt: an ignored directory was traversed")
+	}
+	for key := range s.journal.manifest {
+		if strings.Contains(key, "node_modules") {
+			t.Fatalf("an ignored artifact reached the manifest: %q", key)
+		}
+	}
+}
+
+// A limit hit in one turn must not make every later rewind look partial: the
+// recap describes the turns it reverts.
+func TestPartialSnapshotIsPerTurn(t *testing.T) {
+	s, root := journalSession(t, undoHistory())
+	big := filepath.Join(root, "big.bin")
+	if err := os.WriteFile(big, make([]byte, undoMaxFileBytes+1), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s.journal.BeginTurn(1)
+	s.journal.Sync(root, nil)
+	s.journal.PrepareTree(root, nil)
+	if !s.journal.incomplete(1) {
+		t.Fatal("a file above the size limit did not mark the turn partial")
+	}
+
+	s.journal.BeginTurn(2)
+	s.journal.Sync(root, nil)
+	if s.journal.incomplete(2) {
+		t.Fatal("a limit hit in turn 1 made turn 2 look partial")
+	}
+	if !s.journal.incomplete(1) {
+		t.Fatal("the partial turn lost its flag")
+	}
+}

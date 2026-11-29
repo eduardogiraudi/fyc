@@ -188,7 +188,7 @@ func (s *ChatSession) rewindToTurn(index int, ask func(string) rewindDecision) (
 	// Files first: the anchor cache restored below then matches the disk.
 	if s.journal != nil {
 		outcome.FilesAvailable = true
-		outcome.FilesIncomplete = s.journal.incomplete()
+		outcome.FilesIncomplete = s.journal.incomplete(index)
 		for i := len(turns) - 1; i >= index; i-- {
 			outcome.Files.merge(s.journal.revertTurn(i, ask))
 		}

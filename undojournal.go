@@ -38,7 +38,6 @@ const (
 	// exceeds them is reported as partial rather than pretended reverted.
 	undoMaxFileBytes  = 8 << 20
 	undoMaxTurnBytes  = 64 << 20
-	undoMaxTurnFiles  = 2000
 	undoMaxWalkFiles  = 20000
 	undoMaxTurnsKept  = 200
 	undoJournalFolder = "undo"
@@ -122,8 +121,13 @@ type undoJournal struct {
 	budget int
 	// partial is set when the snapshot could not cover the workspace (limits,
 	// unreadable files). It is written by the capture workers, off the journal
-	// lock, so it is atomic.
+	// lock, so it is atomic. It describes the turn in progress only: BeginTurn
+	// moves it into partialTurns, so one limit hit cannot make every later
+	// rewind look partial.
 	partial atomic.Bool
+	// partialTurns is parallel to turns: whether that turn's snapshot was
+	// incomplete. Memory only, like the stat fingerprints.
+	partialTurns []bool
 }
 
 // changeKey identifies one path across every allowed root.
@@ -219,6 +223,9 @@ func (j *undoJournal) load() error {
 	}
 	j.turns = doc.Turns
 	j.base = doc.Base
+	// The per-turn completeness flags are memory only: a reloaded journal cannot
+	// claim a turn was partial, and must not be shorter than the records.
+	j.partialTurns = make([]bool, len(j.turns))
 	if doc.Schema < 2 {
 		// Schema 1 knew a single root: every record belongs to the primary one.
 		for _, turn := range j.turns {
@@ -260,13 +267,24 @@ func (j *undoJournal) BeginTurn(n int) {
 }
 
 func (j *undoJournal) grow(n int) {
+	// The turn that just ended keeps the flag it accumulated: the recap of a
+	// rewind must describe the turns it reverts, not the whole session.
+	for len(j.partialTurns) < len(j.turns) {
+		j.partialTurns = append(j.partialTurns, false)
+	}
+	if len(j.turns) > 0 {
+		j.partialTurns[len(j.partialTurns)-1] = j.partial.Load()
+	}
+	j.partial.Store(false)
 	for len(j.turns)+j.base <= n {
 		j.turns = append(j.turns, nil)
+		j.partialTurns = append(j.partialTurns, false)
 	}
 	// The oldest records are dropped beyond the cap: a long session must not keep
 	// every turn's blobs on disk forever.
 	for len(j.turns) > undoMaxTurnsKept {
 		j.turns = append([][]fileChange(nil), j.turns[1:]...)
+		j.partialTurns = append([]bool(nil), j.partialTurns[1:]...)
 		j.base++
 	}
 	j.gcLocked()
@@ -636,18 +654,28 @@ func (j *undoJournal) walkRoot(root string, ig *tools.IgnoreManager, visit func(
 			if path != root && name == ".git" {
 				return filepath.SkipDir
 			}
+			// An ignored directory is not walked at all. Descending into it would
+			// spend the whole file budget on artifacts the journal never records
+			// (node_modules, .venv, build output), and the walk cap would then stop
+			// the pass before the files that do matter — every later turn would look
+			// partial and its changes would be invisible to /undo.
+			if path != root && ig != nil && ig.IsIgnored(path, root) {
+				return filepath.SkipDir
+			}
 			return nil
 		}
 		if !d.Type().IsRegular() || name == ".git" {
+			return nil
+		}
+		// An ignored artifact is not a model edit worth reverting, and it must not
+		// count against the cap either.
+		if ig != nil && ig.IsIgnored(path, root) {
 			return nil
 		}
 		visited++
 		if visited > undoMaxWalkFiles {
 			j.partial.Store(true)
 			return filepath.SkipAll
-		}
-		if ig != nil && ig.IsIgnored(path, root) {
-			return nil
 		}
 		info, err := d.Info()
 		if err != nil {
@@ -887,9 +915,11 @@ func (j *undoJournal) truncate(turns int) {
 	}
 	if keep < len(j.turns) {
 		j.turns = append([][]fileChange(nil), j.turns[:keep]...)
+		j.partialTurns = append([]bool(nil), j.partialTurns[:keep]...)
 	}
 	if len(j.turns) == 0 {
 		j.base = turns
+		j.partialTurns = nil
 	}
 	j.gcLocked()
 }
@@ -904,6 +934,7 @@ func (j *undoJournal) keepLastTurns(turns int) {
 	defer j.mu.Unlock()
 	if turns <= 0 {
 		j.turns, j.base = nil, 0
+		j.partialTurns = nil
 		j.gcLocked()
 		return
 	}
@@ -914,6 +945,7 @@ func (j *undoJournal) keepLastTurns(turns int) {
 		return
 	}
 	j.turns = append([][]fileChange(nil), j.turns[len(j.turns)-turns:]...)
+	j.partialTurns = append([]bool(nil), j.partialTurns[len(j.partialTurns)-turns:]...)
 	j.base = 0
 	j.gcLocked()
 }
@@ -925,6 +957,8 @@ func (j *undoJournal) Discard() {
 	}
 	j.mu.Lock()
 	j.turns = nil
+	j.partialTurns = nil
+	j.partial.Store(false)
 	dir := j.dir
 	j.mu.Unlock()
 	_ = os.RemoveAll(dir)
@@ -990,13 +1024,23 @@ func (j *undoJournal) gcLocked() {
 	}
 }
 
-// incomplete reports whether the snapshot could not cover the whole turn (too
-// many files, too large content): the recap has to say so.
-func (j *undoJournal) incomplete() bool {
+// incomplete reports whether the snapshot of any turn from `from` onwards could
+// not cover the whole turn (too many files, too large content): the recap has to
+// say so, and only for the turns it actually reverts.
+func (j *undoJournal) incomplete(from int) bool {
 	if j == nil {
 		return false
 	}
-	return j.partial.Load()
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	last := j.base + len(j.turns) - 1
+	for turn := max(from, j.base); turn <= last; turn++ {
+		if j.partialTurns[turn-j.base] {
+			return true
+		}
+	}
+	// The turn in progress has not been closed yet: its flag is still live.
+	return from <= last && j.partial.Load()
 }
 
 // turnChangedFiles is how many paths the turn touched, for the undo menu.

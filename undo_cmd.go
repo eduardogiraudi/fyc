@@ -168,7 +168,8 @@ func writeUndoRecap(sink types.OutputSink, out undoOutcome) {
 		sinkLine(sink, ui.TipStyle.Render(fmt.Sprintf("  %d file(s) changed but not snapshotted (size or budget limit)", n))+" "+ui.DimStyle.Render(undoPathList(out.Files.Skipped)))
 	}
 	if out.FilesIncomplete {
-		sinkLine(sink, ui.TipStyle.Render("  the workspace snapshot is partial: a file above the size limit or above the file budget was not captured"))
+		sinkLine(sink, ui.TipStyle.Render(fmt.Sprintf("  the workspace snapshot of these turns is partial: a file above %d MiB, the %d MiB turn budget or the %d-file walk cap was not captured",
+			undoMaxFileBytes>>20, undoMaxTurnBytes>>20, undoMaxWalkFiles)))
 	}
 	if n := len(out.Files.Failed); n > 0 {
 		sinkLine(sink, ui.ErrorStyle.Render(fmt.Sprintf("  %d file(s) could not be restored", n))+" "+ui.DimStyle.Render(undoPathList(out.Files.Failed)))
