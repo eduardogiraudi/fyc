@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"fuckyourcli/config"
 	"fuckyourcli/store"
@@ -710,8 +711,15 @@ func TestUnpreparedChangeIsReportedNotRestored(t *testing.T) {
 	s.journal.BeginTurn(1)
 	s.journal.Sync(root, nil)
 	// Something no tool declared rewrites the file: the journal has its
-	// fingerprint but not its bytes.
+	// fingerprint but not its bytes. The rewrite keeps the size, so only the
+	// timestamp can reveal it — and a timestamp is never finer than the system
+	// clock tick (Windows updates it every ~15.6ms), so two writes in a row can
+	// share one. Move it explicitly instead of hoping for two ticks.
 	if err := os.WriteFile(path, []byte("two\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	later := time.Now().Add(time.Second)
+	if err := os.Chtimes(path, later, later); err != nil {
 		t.Fatal(err)
 	}
 	s.journal.Collect(root, nil)
