@@ -1,6 +1,7 @@
 package main
 
 import (
+	"strings"
 	"testing"
 
 	"fuckyourcli/config"
@@ -153,4 +154,65 @@ func TestShToolTimeoutSchema(t *testing.T) {
 		return
 	}
 	t.Fatal("sh tool missing")
+}
+
+func toolDescriptions(s *ChatSession) map[string]string {
+	out := map[string]string{}
+	for _, tool := range s.getToolsForAI() {
+		out[tool.Function.Name] = tool.Function.Description
+	}
+	return out
+}
+
+// TestToolDescriptionsDropAnchorsWhenDisabled guards the static descriptions:
+// when the anchored workflow is disabled, no exposed tool may advertise
+// get_anchors/replace_anchors.
+func TestToolDescriptionsDropAnchorsWhenDisabled(t *testing.T) {
+	session := &ChatSession{AvailableTools: availableTools}
+	session.gitInRepo.Store(true)
+
+	descs := toolDescriptions(session)
+	if !strings.Contains(descs["str_replace"], "get_anchors") {
+		t.Fatalf("str_replace should mention anchors when enabled: %q", descs["str_replace"])
+	}
+
+	config.SetToolEnabled("get_anchors", false)
+	config.SetToolEnabled("replace_anchors", false)
+	defer config.SetToolEnabled("get_anchors", true)
+	defer config.SetToolEnabled("replace_anchors", true)
+	descs = toolDescriptions(session)
+	for _, name := range []string{"read", "str_replace", "write"} {
+		for _, bad := range []string{"get_anchors", "replace_anchors"} {
+			if strings.Contains(descs[name], bad) {
+				t.Errorf("%s still names %q when anchors are disabled: %q", name, bad, descs[name])
+			}
+		}
+	}
+	if !strings.Contains(descs["write"], "str_replace") {
+		t.Errorf("write should point at str_replace when it is available: %q", descs["write"])
+	}
+}
+
+// TestSystemPromptDropsAnchorsWhenDisabled guards the system-prompt rules: when
+// the anchored workflow is disabled, no rule may name get_anchors/replace_anchors.
+func TestSystemPromptDropsAnchorsWhenDisabled(t *testing.T) {
+	session := &ChatSession{AvailableTools: availableTools, RestrictedRoot: t.TempDir()}
+	session.gitInRepo.Store(true)
+
+	prompt := buildSystemPrompt("today", "", session)
+	if !strings.Contains(prompt, "get_anchors") {
+		t.Fatalf("prompt should mention anchors when enabled")
+	}
+
+	config.SetToolEnabled("get_anchors", false)
+	config.SetToolEnabled("replace_anchors", false)
+	defer config.SetToolEnabled("get_anchors", true)
+	defer config.SetToolEnabled("replace_anchors", true)
+
+	prompt = buildSystemPrompt("today", "", session)
+	for _, bad := range []string{"get_anchors", "replace_anchors"} {
+		if strings.Contains(prompt, bad) {
+			t.Errorf("prompt still names %q when anchors are disabled:\n%s", bad, prompt)
+		}
+	}
 }

@@ -345,7 +345,11 @@ func buildSystemPrompt(today, userPreferences string, s *ChatSession) string {
 		rules = append(rules, "Verify before acting: never assume file contents or structure. Use ls, read, grep, or context_snapshot first.")
 	}
 	if s.toolVisible("read") || s.toolVisible("grep") || s.toolVisible("get_anchors") {
-		rules = append(rules, "Truncated answers: read/grep/get_anchors results may begin with a note like \"[read: lines 1-2000 of 51234 …]\" or \"[grep: showing 200 of 1832 matches …]\". That is a cut, not the whole result — continue with offset/limit or refine pattern/include_glob. Never report the missing part as absent or empty.")
+		sources := "read/grep"
+		if s.toolVisible("get_anchors") {
+			sources = "read/grep/get_anchors"
+		}
+		rules = append(rules, "Truncated answers: "+sources+" results may begin with a note like \"[read: lines 1-2000 of 51234 …]\" or \"[grep: showing 200 of 1832 matches …]\". That is a cut, not the whole result — continue with offset/limit or refine pattern/include_glob. Never report the missing part as absent or empty.")
 	}
 	if s.toolVisible("get_anchors") && s.toolVisible("replace_anchors") {
 		rules = append(rules, `Editing existing files:
@@ -359,6 +363,13 @@ Anchors are opaque: never guess, build, shorten or retype them; copy only anchor
 Never use write on existing files.`)
 	} else if s.toolVisible("write") {
 		rules = append(rules, "write is intended for new files. Avoid using it for existing files.")
+	}
+	if s.toolVisible("str_replace") {
+		rule := "str_replace edits an existing file by replacing an exact string: old_string must match byte for byte (whitespace and indentation included) and be unique unless replace_all is true."
+		if s.toolVisible("get_anchors") && s.toolVisible("replace_anchors") {
+			rule += " It needs no anchors; when the file was loaded with get_anchors, the changed lines come back with fresh anchors."
+		}
+		rules = append(rules, rule)
 	}
 	if s.webSearchEnabled() {
 		rules = append(rules, "Web search: if default engine fails, retry with another. Always crawl and fetch the full content of the target URLs found in the search results before reporting.")

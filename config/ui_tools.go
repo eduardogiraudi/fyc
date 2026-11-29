@@ -8,7 +8,7 @@ import (
 // Adding a new tool here is the only modification needed.
 var defaultToolNames = []string{
 	"web_search", "context_snapshot",
-	"ls", "grep", "read", "get_anchors", "replace_anchors",
+	"ls", "grep", "read", "get_anchors", "replace_anchors", "str_replace",
 	"write", "delete", "make_dir", "sh", "kill", "sniff",
 	"list_mcp_resources", "list_mcp_resource_templates", "read_mcp_resource",
 	"skills_discovery", "read_skill", "read_user_preferences", "update_user_preferences",

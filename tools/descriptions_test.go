@@ -79,7 +79,7 @@ func TestDescribeToolMissingArgs(t *testing.T) {
 // implementation jargon.
 func TestDescribeToolNoJargon(t *testing.T) {
 	names := []string{
-		"get_anchors", "replace_anchors", "update_file", "write", "delete", "make_dir",
+		"get_anchors", "replace_anchors", "str_replace", "update_file", "write", "delete", "make_dir",
 		"read", "read_media", "ls", "grep", "context_snapshot", "web_search", "sh",
 		"kill", "sniff", "skills_discovery", "read_skill", "read_user_preferences",
 		"update_user_preferences", "list_mcp_resources", "list_mcp_resource_templates",
@@ -136,5 +136,28 @@ func TestDescribeToolShLabelIsSingleLine(t *testing.T) {
 	got := DescribeTool("sh", map[string]interface{}{"command": strings.Repeat("è", 100)}).Done
 	if !utf8.ValidString(got) {
 		t.Fatalf("label is not valid UTF-8: %q", got)
+	}
+}
+
+// TestAdjustToolDescriptionDropsAnchorsWhenDisabled guards the static tool
+// descriptions: when the anchored workflow is not exposed, they must not name
+// get_anchors/replace_anchors.
+func TestAdjustToolDescriptionDropsAnchorsWhenDisabled(t *testing.T) {
+	for _, name := range []string{"read", "str_replace", "write"} {
+		desc := AdjustToolDescription(name, "original", false, true)
+		for _, bad := range []string{"get_anchors", "replace_anchors"} {
+			if strings.Contains(desc, bad) {
+				t.Errorf("%s: description still names %q: %q", name, bad, desc)
+			}
+		}
+	}
+	if got := AdjustToolDescription("write", "original", false, true); !strings.Contains(got, "str_replace") {
+		t.Errorf("write should point at str_replace when it is available: %q", got)
+	}
+	if got := AdjustToolDescription("write", "original", false, false); strings.Contains(got, "str_replace") {
+		t.Errorf("write must not name str_replace when it is disabled: %q", got)
+	}
+	if got := AdjustToolDescription("read", "original", true, true); got != "original" {
+		t.Errorf("anchors visible must keep the original description, got %q", got)
 	}
 }

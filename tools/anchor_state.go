@@ -376,6 +376,80 @@ func (m *AnchorStateManager) syncWithDisk(absPath, content string) error {
 	return nil
 }
 
+// ReconcileAfterEdit brings the cached file up to date after an edit that did
+// not go through the anchor machinery (str_replace). Unchanged lines keep their
+// anchors, changed lines are retired and new lines get fresh anchors. It returns
+// the new lines annotated with their fresh anchors, or "" when the file was
+// never loaded (nothing to reconcile).
+func (m *AnchorStateManager) ReconcileAfterEdit(absPath, newContent string) string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	fs := m.files[absPath]
+	if fs == nil {
+		return ""
+	}
+	if fs.content == newContent {
+		return ""
+	}
+	newLines := SplitLines(newContent)
+	if slicesEqual(fs.lines, newLines) {
+		// Only line endings or the final newline changed: the anchors describe
+		// the same lines, but the exact snapshot no longer matches the disk.
+		delete(m.files, absPath)
+		return ""
+	}
+	oldLines := fs.Lines()
+	r, ok := diffEditRange(myersDiff(oldLines, newLines))
+	if !ok {
+		// A pure insertion (or a change editOps cannot express): map the whole
+		// file, which is what CommitEdit does when the range does not describe
+		// the change.
+		r = editRange{start: 0, end: len(oldLines) - 1, count: len(newLines)}
+	}
+	_, insertedOnly := m.commitEditLocked(absPath, r, oldLines, newLines)
+	// commitEditLocked stores JoinLines(newLines); keep the exact disk bytes so
+	// a file without a final newline does not look changed on the next read.
+	if fs := m.files[absPath]; fs != nil {
+		fs.content = newContent
+	}
+	return insertedOnly
+}
+
+// diffEditRange returns the smallest old-line range that covers every change in
+// ops, together with the number of new lines that replace it. ok is false when
+// the change is a pure insertion (an empty old range), which editOps cannot
+// express and which therefore falls back to a whole-file diff.
+func diffEditRange(ops []diffOp) (editRange, bool) {
+	oldI, newI := 0, 0
+	startOld, startNew := -1, -1
+	endOld, endNew := -1, -1
+	for _, op := range ops {
+		switch op.opType {
+		case diffEqual:
+			oldI++
+			newI++
+		case diffDelete:
+			if startOld < 0 {
+				startOld, startNew = oldI, newI
+			}
+			endOld = oldI
+			endNew = newI - 1
+			oldI++
+		case diffInsert:
+			if startOld < 0 {
+				startOld, startNew = oldI, newI
+			}
+			endOld = oldI - 1
+			endNew = newI
+			newI++
+		}
+	}
+	if startOld < 0 || endOld < startOld {
+		return editRange{}, false
+	}
+	return editRange{start: startOld, end: endOld, count: endNew - startNew + 1}, true
+}
+
 // nextAnchor returns a fresh anchor id. Must be called with m.mu held.
 func (m *AnchorStateManager) nextAnchor() string {
 	id := anchorID(m.issued)
@@ -813,7 +887,11 @@ func editDetail(ops []diffOp) string {
 func (m *AnchorStateManager) CommitEdit(absPath string, r editRange, oldLines, newLines []string) (fullAnnotated, insertedOnly string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	return m.commitEditLocked(absPath, r, oldLines, newLines)
+}
 
+// commitEditLocked is CommitEdit with the lock already held.
+func (m *AnchorStateManager) commitEditLocked(absPath string, r editRange, oldLines, newLines []string) (fullAnnotated, insertedOnly string) {
 	fs := m.cowLocked(absPath)
 	if fs == nil {
 		// Shouldn't happen if PreviewEdit succeeded, but be safe.

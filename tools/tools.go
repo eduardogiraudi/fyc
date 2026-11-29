@@ -150,6 +150,12 @@ func dispatchToolCall(ctx context.Context, call types.ToolCall, globalIgnore *Ig
 			return textResult(err.Error())
 		}
 		return executeReplaceAnchorsTool(ctx, bound, root, globalIgnore)
+	case "str_replace":
+		bound, root, err := bindPath(args, "path", ws, globalIgnore)
+		if err != nil {
+			return textResult(err.Error())
+		}
+		return executeStrReplaceTool(ctx, bound, root, globalIgnore)
 	case "write":
 		return withPath("path", func(a map[string]any, root string) string {
 			return executeWriteTool(ctx, a, root, globalIgnore)

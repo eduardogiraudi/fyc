@@ -129,7 +129,7 @@ func GetCommands(webSearchEnabled ...bool) []Command {
 // propose but never apply changes. sh stays available on purpose: it runs in a
 // sandbox and is useful to reproduce or inspect a bug.
 var workspaceMutatingTools = []string{
-	"replace_anchors", "write", "delete", "make_dir", "copy", "move", "rename",
+	"replace_anchors", "str_replace", "write", "delete", "make_dir", "copy", "move", "rename",
 }
 
 var PlanMode = Mode{

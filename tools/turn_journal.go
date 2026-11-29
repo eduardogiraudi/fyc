@@ -67,6 +67,7 @@ func toolMayWrite(name string) bool { return !readOnlyTools[name] }
 var pathArgs = map[string][]string{
 	"write":           {"path"},
 	"replace_anchors": {"path"},
+	"str_replace":     {"path"},
 	"delete":          {"path"},
 	"make_dir":        {"path"},
 	"rename":          {"path"},

@@ -72,5 +72,22 @@ func FilterToolsForSubagent(all []types.Tool, allowed []string) []types.Tool {
 		}
 		out = append(out, t)
 	}
+	// The static descriptions advertise the anchored workflow; when the
+	// sub-agent is not offered it, they must not name tools it cannot call.
+	hasGet, hasReplace, hasStrReplace := false, false, false
+	for _, t := range out {
+		switch t.Function.Name {
+		case "get_anchors":
+			hasGet = true
+		case "replace_anchors":
+			hasReplace = true
+		case "str_replace":
+			hasStrReplace = true
+		}
+	}
+	anchorsVisible := hasGet && hasReplace
+	for i := range out {
+		out[i].Function.Description = AdjustToolDescription(out[i].Function.Name, out[i].Function.Description, anchorsVisible, hasStrReplace)
+	}
 	return out
 }

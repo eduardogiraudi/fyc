@@ -655,6 +655,131 @@ func executeReplaceAnchorsEdit(ctx context.Context, args map[string]any, restric
 	return summary + "\nnew anchors:\n" + insertedOnly
 }
 
+// executeStrReplaceTool handles the "str_replace" case: an exact-string edit
+// that does not need anchors. It refuses an ambiguous match unless replace_all
+// is set, and keeps the anchor cache consistent when the file was loaded.
+func executeStrReplaceTool(ctx context.Context, args map[string]any, restrictedRoot string, globalIgnore *IgnoreManager) types.ToolResult {
+	var detail string
+	text := executeStrReplaceEdit(ctx, args, restrictedRoot, globalIgnore, &detail)
+	return types.ToolResult{Text: text, Detail: detail}
+}
+
+func executeStrReplaceEdit(ctx context.Context, args map[string]any, restrictedRoot string, globalIgnore *IgnoreManager, detail *string) string {
+	path, ok := args["path"].(string)
+	if !ok || path == "" {
+		return "error: path argument required"
+	}
+	oldString, ok := args["old_string"].(string)
+	if !ok || oldString == "" {
+		return "error: old_string argument required and must not be empty"
+	}
+	newString, _ := args["new_string"].(string)
+	replaceAll, _ := args["replace_all"].(bool)
+
+	root, err := getRoot(restrictedRoot)
+	if err != nil {
+		return fmt.Errorf("error opening root: %w", err).Error()
+	}
+	defer root.Close()
+	relPath, err := validatePathInRoot(path, restrictedRoot, globalIgnore)
+	if err != nil {
+		return err.Error()
+	}
+	absPath := filepath.Join(restrictedRoot, relPath)
+
+	data, err := root.ReadFile(relPath)
+	if err != nil {
+		return fmt.Sprintf("error: cannot read file: %v", err)
+	}
+	oldContent := string(data)
+	if oldString == newString {
+		return "no changes needed — old_string and new_string are identical"
+	}
+
+	count := strings.Count(oldContent, oldString)
+	if count == 0 {
+		return "error: old_string not found in the file — read it again and copy the exact text, including whitespace and indentation"
+	}
+	if count > 1 && !replaceAll {
+		return fmt.Sprintf("error: old_string appears %d times — add more surrounding context to make it unique, or set replace_all=true to replace every occurrence", count)
+	}
+
+	limit := 1
+	if replaceAll {
+		limit = -1
+	}
+	newContent := strings.Replace(oldContent, oldString, newString, limit)
+	if newContent == oldContent {
+		return "no changes needed — target content is identical"
+	}
+
+	allowed, suggestion := askUpdatePermission(ctx, absPath, oldContent, newContent)
+	if !allowed {
+		if suggestion != "" {
+			return "error: update cancelled by the user: " + suggestion
+		}
+		return "error: update cancelled by the user"
+	}
+
+	globalAnchorState.opMu.Lock()
+	defer globalAnchorState.opMu.Unlock()
+	// Open without CREATE/TRUNC: edits or deletion during approval must not be lost.
+	wf, err := root.OpenFile(relPath, os.O_RDWR, 0)
+	if err != nil {
+		return fmt.Sprintf("error: cannot open current file: %v — no changes written", err)
+	}
+	defer wf.Close()
+	current, err := io.ReadAll(wf)
+	if err != nil {
+		return fmt.Sprintf("error: cannot read current file: %v — no changes written", err)
+	}
+	if string(current) != oldContent {
+		return "error: file changed on disk while awaiting approval — no changes written; retry the edit"
+	}
+	openedInfo, err := wf.Stat()
+	if err != nil {
+		return err.Error()
+	}
+	pathInfo, err := root.Stat(relPath)
+	if err != nil || !os.SameFile(openedInfo, pathInfo) {
+		return "error: file replaced or removed before writing — no changes written"
+	}
+	if err := ctx.Err(); err != nil {
+		return fmt.Sprintf("error: %v — no changes written", err)
+	}
+	if _, err := wf.WriteAt([]byte(newContent), 0); err != nil {
+		return err.Error()
+	}
+	if err := wf.Truncate(int64(len(newContent))); err != nil {
+		return err.Error()
+	}
+	if err := wf.Close(); err != nil {
+		return err.Error()
+	}
+
+	// Keep the anchor cache consistent: unchanged lines keep their anchors,
+	// changed lines are retired and the new lines get fresh anchors.
+	insertedOnly := globalAnchorState.ReconcileAfterEdit(absPath, newContent)
+
+	oldLines, newLines := SplitLines(oldContent), SplitLines(newContent)
+	ops := myersDiff(oldLines, newLines)
+	added, removed := 0, 0
+	for _, op := range ops {
+		switch op.opType {
+		case diffInsert:
+			added++
+		case diffDelete:
+			removed++
+		}
+	}
+	*detail = editDetail(ops)
+	summary := fmt.Sprintf("updated (+%d -%d lines)", added, removed)
+	if insertedOnly == "" {
+		return summary
+	}
+	return summary + "\nnew anchors:\n" + insertedOnly
+}
+
 // executeContextSnapshotTool handles the "context_snapshot" case.
 func executeContextSnapshotTool(args map[string]any, restrictedRoot string, globalIgnore *IgnoreManager) string {
 	root, err := getRoot(restrictedRoot)

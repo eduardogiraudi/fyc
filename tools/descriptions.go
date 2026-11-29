@@ -75,7 +75,7 @@ func DescribeTool(name string, args map[string]interface{}) ToolLabel {
 			fmt.Sprintf("failed to read %s", image),
 		)
 
-	case "replace_anchors", "update_file":
+	case "replace_anchors", "str_replace", "update_file":
 		file := target(str("path"), "file", "the file")
 		return ToolLabel{}.with(
 			fmt.Sprintf("patching %s...", file),
@@ -562,4 +562,26 @@ func DescribeTool(name string, args map[string]interface{}) ToolLabel {
 			fmt.Sprintf("failed: %s", name),
 		)
 	}
+}
+
+// AdjustToolDescription returns the description to send for a tool, adjusted to
+// the tools actually exposed. The static descriptions advertise the anchored
+// workflow (get_anchors/replace_anchors); when that workflow is disabled they
+// must not name tools the model cannot call.
+func AdjustToolDescription(name, desc string, anchorsVisible, strReplaceVisible bool) string {
+	if anchorsVisible {
+		return desc
+	}
+	switch name {
+	case "read":
+		return "Read-only file view. The answer is windowed: at most 2000 lines / 100 KB per call, and a cut is announced on the first line with the total line count. Continue with offset (1-based first line) and limit (max lines)."
+	case "str_replace":
+		return "Edit an existing file by replacing an exact string. old_string must match the file byte for byte, including whitespace and indentation, and must be unique unless replace_all is true. Use it when you know the exact text to change."
+	case "write":
+		if strReplaceVisible {
+			return "New files only. Never use on existing files — use str_replace to edit. Overwrites without warning."
+		}
+		return "New files only. Never use on existing files. Overwrites without warning."
+	}
+	return desc
 }

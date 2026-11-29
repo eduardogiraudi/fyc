@@ -530,6 +530,10 @@ func (s *ChatSession) allToolNames() []string {
 // tools are filtered out, then the active mode narrows the set further.
 func (s *ChatSession) getToolsForAI() []types.Tool {
 	mcpAvailable := s.MCPManager != nil && s.MCPManager.HasSessions()
+	// The static descriptions advertise the anchored workflow; when it is not
+	// exposed, they must not name tools the model cannot call.
+	anchorsVisible := s.toolVisible("get_anchors") && s.toolVisible("replace_anchors")
+	strReplaceVisible := s.toolVisible("str_replace")
 	filtered := make([]types.Tool, 0, len(s.AvailableTools))
 	for _, t := range s.AvailableTools {
 		name := t.Function.Name
@@ -566,7 +570,9 @@ func (s *ChatSession) getToolsForAI() []types.Tool {
 		if !mcpAvailable && (name == "list_mcp_resources" || name == "read_mcp_resource" || name == "list_mcp_resource_templates") {
 			continue
 		}
-		filtered = append(filtered, withSubagentProfiles(t))
+		t = withSubagentProfiles(t)
+		t.Function.Description = tools.AdjustToolDescription(name, t.Function.Description, anchorsVisible, strReplaceVisible)
+		filtered = append(filtered, t)
 	}
 	return s.activeMode().FilterTools(filtered)
 }
@@ -729,6 +735,23 @@ Never loop calling replace_anchors on the same line — write the final content 
 					"replacement":  {Type: "string", Description: "Plain source code only. These lines replace start_anchor through end_anchor entirely. Never include anchor§ prefixes. Empty string deletes the range; a lone newline is one blank line."},
 				},
 				Required: []string{"path", "start_anchor", "end_anchor"},
+			},
+		},
+	},
+	{
+		Type: "function",
+		Function: types.ToolFunction{
+			Name:        "str_replace",
+			Description: "Edit an existing file by replacing an exact string. old_string must match the file byte for byte, including whitespace and indentation, and must be unique unless replace_all is true. Use it when you know the exact text to change; prefer get_anchors + replace_anchors when you already have anchors. Returns the changed lines with fresh anchors when the file was loaded with get_anchors.",
+			Parameters: types.ToolParameters{
+				Type: "object",
+				Properties: map[string]types.ToolProperty{
+					"path":        {Type: "string"},
+					"old_string":  {Type: "string", Description: "Exact text to replace, copied from the file including whitespace and indentation. Must be unique unless replace_all is true."},
+					"new_string":  {Type: "string", Description: "Replacement text. Empty string deletes old_string."},
+					"replace_all": {Type: "boolean", Description: "Replace every occurrence of old_string (default false: a non-unique match is refused)."},
+				},
+				Required: []string{"path", "old_string", "new_string"},
 			},
 		},
 	},

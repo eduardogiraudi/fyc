@@ -70,7 +70,13 @@ func buildInitPrompt(s *ChatSession, spec string) string {
 	b.WriteString("3. Prefer the high-signal, non-obvious facts: the exact build/test/lint commands (including the quirk that makes them work here), the layout a reader cannot guess, and the invariants that are easy to break.\n")
 	b.WriteString("4. Leave out what the code already says: no generic advice (\"write clean code\"), no instructions scoped to one kind of task (\"when fixing a bug, do X\"), no long code excerpts, no secrets, no personal paths, no license or CI boilerplate.\n")
 	b.WriteString("5. Typical sections — adapt them, never pad them: Project overview (one or two lines), Build & test commands, Layout, Conventions & gotchas, PR/workflow. One line per bullet, imperative voice.\n")
-	b.WriteString("6. Create the file with the `write` tool when it does not exist yet. When it does, read it first and extend it with `get_anchors` and `replace_anchors`, keeping every statement that is still true instead of rewriting from scratch (rejecting wholesale rewrites is the point of the anchored tools).\n")
+	if s != nil && s.toolVisible("get_anchors") && s.toolVisible("replace_anchors") {
+		b.WriteString("6. Create the file with the `write` tool when it does not exist yet. When it does, read it first and extend it with `get_anchors` and `replace_anchors`, keeping every statement that is still true instead of rewriting from scratch (rejecting wholesale rewrites is the point of the anchored tools).\n")
+	} else if s != nil && s.toolVisible("str_replace") {
+		b.WriteString("6. Create the file with the `write` tool when it does not exist yet. When it does, read it first and extend it with `str_replace`, keeping every statement that is still true instead of rewriting from scratch.\n")
+	} else {
+		b.WriteString("6. Create the file with the `write` tool when it does not exist yet. When it does, read it first and extend it, keeping every statement that is still true instead of rewriting from scratch.\n")
+	}
 	b.WriteString("7. Keep the whole file well under 32 KiB: the loader truncates the instruction chain above that budget, and a shorter file is read more carefully.\n")
 	b.WriteString("8. A monorepo may carry one AGENTS.md per package: write a nested file only when the specification asks for that subproject, otherwise stop at the root one.\n\n")
 	b.WriteString(initExistingState(root))
