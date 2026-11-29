@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"fuckyourcli/config"
+	"fuckyourcli/store"
 	"fuckyourcli/tools"
 	"fuckyourcli/types"
 )
@@ -814,7 +815,13 @@ func TestWalkPrunesIgnoredDirectories(t *testing.T) {
 	if s.journal.incomplete(1) {
 		t.Fatal("an ignored tree made the snapshot partial")
 	}
-	if _, ok := s.journal.manifest[changeKey(root, "a.txt")]; !ok {
+	// The journal records under the resolved root (macOS: /var → /private/var),
+	// so the lookup must use the same spelling.
+	resolved, err := store.ResolvePath(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := s.journal.manifest[changeKey(resolved, "a.txt")]; !ok {
 		t.Fatal("the walk stopped before a.txt: an ignored directory was traversed")
 	}
 	for key := range s.journal.manifest {
