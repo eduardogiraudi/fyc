@@ -67,7 +67,8 @@ fuckyourcli auto        # start chat with confirmation prompts disabled
 fuckyourcli config      # configure providers, models and MCP servers
 fuckyourcli serve       # start the AG-UI HTTP backend
 fuckyourcli update      # download, verify and install the latest release
-fuckyourcli models      # show the model catalog
+fuckyourcli models      # show the model catalog ('models list' shows the configured providers)
+fuckyourcli sessions    # saved conversations: 'sessions list' | 'sessions show <id>' (--json for clients)
 fuckyourcli add ./plugin # install skills + MCP for this project
 fuckyourcli --help      # show help
 fuckyourcli --version   # show version and short binary SHA-256

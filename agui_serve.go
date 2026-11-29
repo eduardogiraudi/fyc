@@ -9,6 +9,7 @@ package main
 import (
 	"context"
 	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"flag"
 	"fmt"
@@ -107,8 +108,7 @@ func (r *aguiRunner) thread(id string) (*aguiThread, error) {
 	}
 	th := &aguiThread{id: id, session: r.newThreadSession()}
 	// Client thread IDs are arbitrary strings, never filesystem path components.
-	threadHash := sha256.Sum256([]byte(id))
-	th.session.SessionID = fmt.Sprintf("agui-%s-%x", store.WorkspaceKey(r.base.RestrictedRoot), threadHash)
+	th.session.SessionID = threadSessionID(id)
 	if r.store != nil {
 		if st, err := r.store.Load(id); err != nil {
 			r.logf("thread %s: cannot load persisted state: %v", id, err)
@@ -116,8 +116,51 @@ func (r *aguiRunner) thread(id string) (*aguiThread, error) {
 			r.restoreThread(th, st)
 		}
 	}
+	// The chat store is the conversation's home: a client that resumes a
+	// session by its id gets the history the CLI saved, so the window and the
+	// terminal share one conversation instead of two.
+	if !th.seeded {
+		r.seedFromSession(th)
+	}
 	r.sessions[id] = th
 	return th, nil
+}
+
+// threadSessionID is the chat-store id of a thread: the thread id itself when
+// it already names a session (a client resuming one), otherwise an id derived
+// from it in the shape the store accepts (hex and dashes, at most 64
+// characters). The store refuses anything else, so a thread could be saved and
+// never read back.
+func threadSessionID(threadID string) string {
+	if validSessionID(threadID) {
+		return threadID
+	}
+	sum := sha256.Sum256([]byte(threadID))
+	return hex.EncodeToString(sum[:8]) + "-" + hex.EncodeToString(sum[8:24])
+}
+
+// seedFromSession rebuilds a thread from the chat store. The authoritative
+// system prompt is kept and the stored conversation is appended, exactly like
+// the terminal's own session switch.
+func (r *aguiRunner) seedFromSession(th *aguiThread) {
+	sf, err := readSessionFile(r.chatStoreDir(th.session), th.session.SessionID)
+	if err != nil {
+		return // unknown session: a fresh thread
+	}
+	msgs := make([]types.Message, 0, len(sf.Messages)+1)
+	if len(th.session.ChatHistory) > 0 && th.session.ChatHistory[0].Role == "system" {
+		msgs = append(msgs, th.session.ChatHistory[0])
+	}
+	for _, m := range sf.Messages {
+		if m.Role == "system" || m.Role == "developer" {
+			continue
+		}
+		msgs = append(msgs, m)
+	}
+	th.session.ChatHistory = msgs
+	th.session.SessionCreatedAt = sf.CreatedAt
+	th.session.SessionTitle = sessionTitle(msgs)
+	th.seeded = true
 }
 
 // PrepareThread materialises a thread (loading its persisted state, and with it
@@ -179,6 +222,26 @@ func (r *aguiRunner) logf(format string, args ...interface{}) {
 	}
 }
 
+// saveThreadSession writes the conversation into the workspace chat store, the
+// same one the terminal client autosaves into. A failure is logged, never
+// returned: the run itself succeeded.
+func (r *aguiRunner) saveThreadSession(th *aguiThread) {
+	if err := saveChatSessionTo(r.chatStoreDir(th.session), th.session); err != nil {
+		r.logf("thread %s: cannot save the conversation: %v", th.id, err)
+	}
+}
+
+// chatStoreDir is the chat store of the workspace a thread serves: the backend
+// may run with another working directory, and the conversation belongs to the
+// project, not to the process.
+func (r *aguiRunner) chatStoreDir(s *ChatSession) string {
+	root := r.base.RestrictedRoot
+	if s != nil && s.RestrictedRoot != "" {
+		root = s.RestrictedRoot
+	}
+	return store.WorkspaceDir(root)
+}
+
 // Run implements agui.Runner.
 func (r *aguiRunner) Run(ctx context.Context, req agui.RunRequest, sink types.OutputSink) error {
 	th, err := r.thread(req.ThreadID)
@@ -190,13 +253,30 @@ func (r *aguiRunner) Run(ctx context.Context, req agui.RunRequest, sink types.Ou
 	// Persist the thread (conversation + open interrupts) when the run ends,
 	// including when it is suspended by an interrupt.
 	defer r.persistThread(th)
+	// The chat store is written too: the conversation belongs to the workspace,
+	// not to this process, so /sessions lists it and a client can resume it.
+	defer r.saveThreadSession(th)
 
 	s := th.session
+
+	// A run may pin its own provider/model through forwardedProps. The choice is
+	// resolved against the same lists the CLI uses and applied to this session
+	// only, so concurrent threads keep their own model; a choice that does not
+	// resolve fails the run instead of reaching the provider.
+	if !req.Selection.Empty() {
+		next, err := selectionConfig(r.cfg, req.Selection)
+		if err != nil {
+			return err
+		}
+		s.cfgOverride = &next
+		defer func() { s.cfgOverride = nil }()
+	}
 
 	// Seed the history on the first run; afterwards only the latest user message
 	// is appended, so fyc's in-memory history is never duplicated. A resumed run
 	// (RunAgentInput.resume) carries no new user input: it only answers the
-	// interrupts of the previous run.
+	// interrupts of the previous run. A retry re-samples the turn that failed,
+	// which is already in the history.
 	if !th.seeded {
 		for _, m := range req.Messages {
 			if m.Role == "system" {
@@ -205,7 +285,7 @@ func (r *aguiRunner) Run(ctx context.Context, req agui.RunRequest, sink types.Ou
 			s.ChatHistory = append(s.ChatHistory, m)
 		}
 		th.seeded = true
-	} else if !req.Resume {
+	} else if !req.Resume && !req.Retry {
 		if last := lastUserMessage(req.Messages); last != nil {
 			s.ChatHistory = append(s.ChatHistory, *last)
 		}
@@ -259,6 +339,22 @@ func (r *aguiRunner) Run(ctx context.Context, req agui.RunRequest, sink types.Ou
 		return interrupted
 	}
 	return nil
+}
+
+// selectionConfig resolves the run's forwardedProps selection against the
+// process configuration. An empty kind means "the provider kind active now", so
+// a client that only names a model keeps its provider.
+func selectionConfig(base config.Config, sel agui.RunSelection) (config.Config, error) {
+	kind := config.CompactorKind(strings.ToLower(strings.TrimSpace(sel.Kind)))
+	provider := strings.TrimSpace(sel.Provider)
+	if kind == "" {
+		active := base.ActiveChoice()
+		kind = active.Kind
+		if provider == "" {
+			provider = active.Provider
+		}
+	}
+	return base.WithSelection(kind, provider, strings.TrimSpace(sel.Model))
 }
 
 // pendingToolCalls returns the tool calls of the last assistant message that have
@@ -330,6 +426,8 @@ func runServe(args []string) error {
 	interrupts := fs.Bool("interrupts", false, "level-2 HITL: answer approvals with standard AG-UI interrupts (RUN_FINISHED with outcome:{type:\"interrupt\"} + RunAgentInput.resume) instead of the level-1 round trip")
 	interactionTimeout := fs.Duration("interaction-timeout", 5*time.Minute, "how long a parked interaction waits for the client answer")
 	stateDir := fs.String("state-dir", "", "persist AG-UI threads (and their open interrupts) under this directory; empty keeps them in memory")
+	model := fs.String("model", "", "model this process samples with (default: the CLI configuration); a run may override it through RunAgentInput.forwardedProps")
+	provider := fs.String("provider", "", "provider this process samples with, by entry name or kind (default: the CLI configuration)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -362,12 +460,32 @@ func runServe(args []string) error {
 	//     deterministic auto/deny policy.
 	broker := agui.NewBroker(*interactionTimeout)
 	broker.SetInterruptMode(*interrupts)
-	tools.SetInteractor(newHITLInteractor(broker, policy, *hitl))
+	// The policy is per conversation: the flag is the default a new thread
+	// starts from, and a client may change its own thread at any time.
+	policies := agui.NewPolicies(policy)
+	tools.SetInteractor(newHITLInteractor(broker, policy, *hitl, policies))
 
 	// "Allow always" answers must never leak into the shared configuration: in
 	// server mode they are remembered per thread by the broker only.
 	tools.SetPermissionPersistence(false)
 	cfg := config.Get()
+	// --provider/--model override the CLI configuration for this process only:
+	// nothing is written back, and a run may still pin its own choice through
+	// forwardedProps.
+	if strings.TrimSpace(*provider) != "" || strings.TrimSpace(*model) != "" {
+		kind, name, err := cfg.ResolveProviderName(*provider)
+		if err != nil {
+			return err
+		}
+		if kind == "" {
+			active := cfg.ActiveChoice()
+			kind, name = active.Kind, active.Provider
+		}
+		if err := config.ApplySelection(kind, name, strings.TrimSpace(*model)); err != nil {
+			return err
+		}
+		cfg = config.Get()
+	}
 	logger := log.New(os.Stderr, "[agui] ", log.LstdFlags)
 	var threadStore agui.ThreadStore = agui.MemoryStore{}
 	if dir := strings.TrimSpace(*stateDir); dir != "" {
@@ -404,6 +522,7 @@ func runServe(args []string) error {
 		Token:              tok,
 		CORS:               *cors,
 		Permissions:        policy,
+		Policies:           policies,
 		MaxThreads:         *maxThreads,
 		Interactions:       broker,
 		InteractionTimeout: *interactionTimeout,

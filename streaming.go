@@ -25,7 +25,7 @@ func streamChat(s *ChatSession) {
 }
 
 func streamChatWithRetry(s *ChatSession, retry bool) {
-	cfg := config.Get()
+	cfg := sessionConfig(s)
 	opts := streamOptions{retryFirstRequest: retry, includeToolCallID: true}
 	switch cfg.Provider {
 	case config.ProviderGemini:
@@ -37,9 +37,19 @@ func streamChatWithRetry(s *ChatSession, retry bool) {
 	streamProviderChat(s, opts)
 }
 
+// sessionConfig is the configuration a session samples with: its own override
+// when the AG-UI backend pinned one for this run, the process-wide one
+// otherwise.
+func sessionConfig(s *ChatSession) config.Config {
+	if s != nil && s.cfgOverride != nil {
+		return *s.cfgOverride
+	}
+	return config.Get()
+}
+
 // streamProviderChat is the single, shared streaming/tool loop used by every provider.
 func streamProviderChat(s *ChatSession, opts streamOptions) {
-	cfg := config.Get()
+	cfg := sessionConfig(s)
 	sink := chatSink(s)
 
 	provider, err := buildProvider(cfg, s)
@@ -359,17 +369,47 @@ func assignToolCallID(s *ChatSession, i int, callID string) {
 }
 
 func printProviderAndTokenStats(sink types.OutputSink, cfg config.Config, result *types.StreamResult, s *ChatSession) {
-	if result == nil || result.PromptTokens <= 0 {
+	if result == nil || (result.PromptTokens <= 0 && result.ContextTokens <= 0) {
 		return
 	}
 	modeStr := "manual"
 	if config.Get().NoAsk {
 		modeStr = "auto"
 	}
-	providerInfo := config.GetCurrentProviderInfo()
+	providerInfo := cfg.ProviderInfo()
 	providerLine := ui.RenderProviderInfo(providerInfo, currentTemperatureLabel(), modeStr)
 	tokenLine := tokenStatsLine(result, s)
 	sink.WriteStats(providerLine, tokenLine)
+	if us, ok := sink.(types.UsageSink); ok {
+		us.WriteUsage(usageOf(cfg, result))
+	}
+}
+
+// usageOf converts a provider result into the protocol's accounting: the whole
+// prompt is the input count (Anthropic reports only the uncached tail as its
+// prompt), and the cache figures are parts of it.
+func usageOf(cfg config.Config, result *types.StreamResult) types.TokenUsage {
+	input := result.ContextTokens
+	if input <= 0 {
+		input = result.PromptTokens
+	}
+	// The choice is the same resolution the provider used, so the entry's model
+	// is reported rather than a stale copy of Config.Model.
+	choice := cfg.ActiveChoice()
+	provider := choice.Provider
+	if provider == "" {
+		provider = string(cfg.Provider)
+	}
+	usage := types.TokenUsage{
+		Provider:              provider,
+		Model:                 choice.Model,
+		InputTokens:           input,
+		OutputTokens:          result.CompletionTokens,
+		CachedInputTokens:     result.CachedTokens,
+		CacheWriteInputTokens: result.CacheWriteTokens,
+	}
+	usage.TotalTokens = usage.InputTokens + usage.OutputTokens
+	return usage
 }
 
 // findActiveProvider searches first by active name, then by model as fallback.

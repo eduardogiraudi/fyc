@@ -33,6 +33,9 @@ type Sink struct {
 
 	// metadata collected during the run (token usage, provider info)
 	metadata map[string]interface{}
+	// usage is the protocol's token accounting, merged per provider and model
+	// so a run that invoked several models keeps them separate.
+	usage []TokenUsage
 }
 
 // NewSink builds a Sink writing to w. flush, when non-nil, flushes the
@@ -182,6 +185,42 @@ func (s *Sink) WriteStats(providerInfo, tokenStats string) {
 	if tokenStats != "" {
 		s.metadata["tokenStats"] = tokenStats
 	}
+}
+
+// WriteUsage records the structured token accounting of one model call. Entries
+// with the same provider and model are summed, as the protocol expects.
+func (s *Sink) WriteUsage(usage types.TokenUsage) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.usage {
+		if s.usage[i].Provider == usage.Provider && s.usage[i].Model == usage.Model {
+			s.usage[i].InputTokens += usage.InputTokens
+			s.usage[i].OutputTokens += usage.OutputTokens
+			s.usage[i].TotalTokens += usage.TotalTokens
+			s.usage[i].CachedInputTokens += usage.CachedInputTokens
+			s.usage[i].CacheWriteInputTokens += usage.CacheWriteInputTokens
+			return
+		}
+	}
+	s.usage = append(s.usage, TokenUsage{
+		Provider:              usage.Provider,
+		Model:                 usage.Model,
+		InputTokens:           usage.InputTokens,
+		OutputTokens:          usage.OutputTokens,
+		TotalTokens:           usage.TotalTokens,
+		CachedInputTokens:     usage.CachedInputTokens,
+		CacheWriteInputTokens: usage.CacheWriteInputTokens,
+	})
+}
+
+// Usage returns the token accounting collected during the run.
+func (s *Sink) Usage() []TokenUsage {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if len(s.usage) == 0 {
+		return nil
+	}
+	return append([]TokenUsage(nil), s.usage...)
 }
 
 // WriteToolOutput is the unstructured fallback. When the loop supports

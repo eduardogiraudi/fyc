@@ -116,6 +116,12 @@ func main() {
 				os.Exit(1)
 			}
 			return
+		case "sessions":
+			if err := runSessionsCommand(os.Args[2:]); err != nil {
+				fmt.Fprintln(os.Stderr, "fuckyourcli sessions: "+err.Error())
+				os.Exit(1)
+			}
+			return
 		case "--help":
 			printHelp()
 			return

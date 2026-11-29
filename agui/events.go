@@ -79,6 +79,22 @@ type RunFinished struct {
 	RunID    string                 `json:"runId"`
 	Result   map[string]interface{} `json:"result,omitempty"`
 	Outcome  *RunFinishedOutcome    `json:"outcome,omitempty"`
+	// Usage is the protocol's token accounting, one entry per provider and
+	// model the run invoked.
+	Usage []TokenUsage `json:"usage,omitempty"`
+}
+
+// TokenUsage is the protocol's token accounting for one provider and model:
+// every count is a total or a named part of one, so entries from different
+// providers add up without double-counting.
+type TokenUsage struct {
+	Provider              string `json:"provider,omitempty"`
+	Model                 string `json:"model,omitempty"`
+	InputTokens           int    `json:"inputTokens,omitempty"`
+	OutputTokens          int    `json:"outputTokens,omitempty"`
+	TotalTokens           int    `json:"totalTokens,omitempty"`
+	CachedInputTokens     int    `json:"cachedInputTokens,omitempty"`
+	CacheWriteInputTokens int    `json:"cacheWriteInputTokens,omitempty"`
 }
 
 // NewRunFinished builds a successful RUN_FINISHED event, attaching the optional
@@ -109,6 +125,8 @@ type RunError struct {
 	Base
 	Message string `json:"message"`
 	Code    string `json:"code,omitempty"`
+	// Usage is the token accounting accrued before the failure.
+	Usage []TokenUsage `json:"usage,omitempty"`
 }
 
 // NewRunError builds a RUN_ERROR event.

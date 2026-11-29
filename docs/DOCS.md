@@ -310,7 +310,8 @@ fuckyourcli serve       # start the AG-UI HTTP backend
 fuckyourcli sandbox     # Windows: setup|status|reset the dedicated-user command sandbox
 fuckyourcli status      # check for a newer public release
 fuckyourcli update      # download, verify (SHA-256) and install the latest release
-fuckyourcli models      # show the model catalog; 'models update' refreshes it from models.dev
+fuckyourcli models      # show the model catalog; 'models update' refreshes it from models.dev, 'models list' shows the configured providers
+fuckyourcli sessions    # saved conversations: 'sessions list' | 'sessions show <id>' (--json for clients)
 fuckyourcli add <src>   # install an Agent Plugin (skills + MCP) for this project
 ```
 
@@ -838,10 +839,12 @@ FYC_AGUI_TOKEN=<secret> fuckyourcli serve
 | `--interrupts` | `false` | Use the **level-2** lifecycle (standard AG-UI interrupts) instead of the level-1 round trip: the run ends with `RUN_FINISHED` carrying `outcome:{type:"interrupt"}`, and the client answers by starting a new run with `RunAgentInput.resume`. Requires `--hitl=true`. |
 | `--interaction-timeout` | `5m` | Level 1: how long a parked interaction waits for the client answer before it is denied. Level 2: the per-interrupt TTL (`expiresAt`); a resume past it fails with `RUN_ERROR`. |
 | `--state-dir` | none | Persist AG-UI threads (conversation + open interrupts) under this directory, one versioned JSON file per thread. Empty keeps the historical in-memory-only behaviour. |
+| `--model` | CLI configuration | Model this process samples with. Never written back to `config.json`; a run may still override it through `forwardedProps`. |
+| `--provider` | CLI configuration | Provider this process samples with, by entry name or by kind (`gemini`, `codex`, `openai`, `responses`, `anthropic`). An unknown or ambiguous name fails the start instead of being guessed. |
 
 Endpoints:
 
-- `POST /` — run a thread. Body is a `RunAgentInput` (`threadId`, `runId`, `messages`; with `--interrupts` also `resume`; `tools`/`state`/`context`/`forwardedProps` are accepted and ignored). The response is an SSE stream of AG-UI events. `threadId`/`runId` are generated when omitted.
+- `POST /` — run a thread. Body is a `RunAgentInput` (`threadId`, `runId`, `messages`; with `--interrupts` also `resume`; `tools`/`state`/`context` are accepted and ignored). The response is an SSE stream of AG-UI events. `threadId`/`runId` are generated when omitted. `forwardedProps` carries the run's provider/model choice (see **Per-run model selection**).
 - `POST /runs/{runId}/interactions/{interactionId}` — answer a pending tool approval/question (`{"choice":0,"text":"","answers":[],"remember":false}`). Responds `204`; the parked tool resumes immediately. See **Human-in-the-loop** below.
 - `GET /healthz` — liveness probe.
 
@@ -851,7 +854,21 @@ Behaviour notes:
 - `questionary` is hidden from the model in server sessions, and `computer`/`spawn_subagents` stay disabled by default. With `--hitl=false` nothing that requires a confirmation is executed under the default `--permissions deny`; with the default `--hitl=true` the client is asked first (see below).
 - Tool hooks, if configured, run on **every** HTTP request's tool calls.
 - Every event carries the ids the AG-UI schemas require: `messageId` on text and reasoning events (`REASONING_START`/`REASONING_END` included) and on `TOOL_CALL_RESULT`, `toolCallId` on the `TOOL_CALL_*` events, `id` + `content` on every `MESSAGES_SNAPSHOT` message. A client that validates the stream with `@ag-ui/core` rejects the whole run when one of them is missing.
+- Every run autosaves the conversation into the workspace chat store — the same `sessions/` documents `/sessions` lists — so a conversation started over HTTP is visible in the terminal and vice versa. The thread id doubles as the session id when it already has that shape (timestamp, dash, hex); any other id is mapped to one, so a client that knows a session id can resume it by using it as `threadId`: the history is rebuilt from the store and the next message continues the same document. `fuckyourcli sessions list --json` and `sessions show <id> --json` expose that store to a client.
+- A run may ask for a **retry** through `forwardedProps:{"retry":true}`: it carries no messages, and the backend samples the turn that is already in the history again instead of appending anything, so a failed turn is never duplicated and no completed tool runs twice.
 - Threads live in memory by default; pass `--state-dir <dir>` to persist each thread (conversation, `seeded` flag, open interrupts and "remember" grants) as one versioned, atomically-written JSON file per thread. With a state directory, a thread suspended by an interrupt can be resumed after a `fuckyourcli serve` restart: its open interrupts are reloaded on the next run of that thread, and interrupts whose TTL elapsed while the process was down are dropped.
+
+Per-run model selection (`forwardedProps`):
+
+- AG-UI has no `model` field, and its `forwardedProps` is the standard channel for application-specific parameters ("passed through to the agent untouched"). fyc reads `{"kind","provider","model"}` from it: `kind` is the provider list (`gemini`, `codex`, `openai`, `responses`, `anthropic`), `provider` the entry name inside it, `model` the model id. The same object carries `retry:true` for a run that re-samples the conversation instead of taking new input.
+- The choice is resolved against the same lists the CLI uses and applied to **that run only**: concurrent threads keep their own model, and the next run without `forwardedProps` is back on the process default. Nothing is written to `config.json`.
+- A model alone keeps the provider that is active now; a provider that is not configured (or a name that appears in more than one list) fails the run with `RUN_ERROR` instead of reaching the provider. An unknown model id is the provider's own error.
+- `fuckyourcli models list --json` prints the configured pairs (`{"active":{…},"providers":[{kind,provider,model}]}`), so a client can offer exactly what the backend can resolve without reading `config.json`. `models list --kind <kind> --provider <name> --json` prints the models that one provider offers (`{"models":[…]}`), fetched from its endpoint and falling back to the configured model when it cannot be reached.
+
+Token accounting (`usage`):
+
+- `RUN_FINISHED` and `RUN_ERROR` carry the protocol's `usage` array, one entry per provider and model the run invoked (entries with the same pair are summed). `inputTokens` is the **whole** prompt — the cached and cache-write parts included, which is why Anthropic's uncached `input_tokens` is not used directly — and `cachedInputTokens`/`cacheWriteInputTokens` are parts of it, never additions. `totalTokens` is `inputTokens + outputTokens`.
+- The rendered `metadata.tokenStats` line is still there for clients that want the CLI's own wording; `usage` is the machine-readable form.
 
 Human-in-the-loop (level 1, `--hitl`, default on):
 

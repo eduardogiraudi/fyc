@@ -419,10 +419,16 @@ func gcBlobs(workspaceDir string) error {
 // workspace index. It is the autosave entry point: called at the end of every
 // turn and on exit.
 func saveChatSession(s *ChatSession) error {
+	return saveChatSessionTo(getChatHistoryDir(), s)
+}
+
+// saveChatSessionTo is saveChatSession into an explicit workspace store: the
+// AG-UI backend saves into the store of the workspace it serves, which is not
+// necessarily the process working directory.
+func saveChatSessionTo(workspaceDir string, s *ChatSession) error {
 	if s == nil || !hasConversation(s.ChatHistory) {
 		return nil
 	}
-	workspaceDir := getChatHistoryDir()
 	if err := store.EnsureDir(workspaceDir, store.DirPerm); err != nil {
 		return err
 	}
@@ -443,7 +449,9 @@ func saveChatSession(s *ChatSession) error {
 		return err
 	}
 
-	cfg := config.Get()
+	// The session's own configuration: an AG-UI thread may pin a provider and
+	// model for its runs, and the saved session must say what it actually ran.
+	cfg := sessionConfig(s)
 	sf := sessionFile{
 		ID:        s.SessionID,
 		Workspace: s.RestrictedRoot,

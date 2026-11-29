@@ -104,7 +104,7 @@ func (l *lockedBuffer) toolResult(t *testing.T) string {
 // goroutine (it parks on the interaction) and returns the run's sink buffer.
 func startToolCall(t *testing.T, broker *agui.Broker, hitl bool, dir string, call types.ToolCall) (*lockedBuffer, chan struct{}) {
 	t.Helper()
-	tools.SetInteractor(newHITLInteractor(broker, "deny", hitl))
+	tools.SetInteractor(newHITLInteractor(broker, "deny", hitl, nil))
 	t.Cleanup(func() { tools.SetInteractor(nil) })
 	tools.SetPermissionPersistence(false)
 	t.Cleanup(func() { tools.SetPermissionPersistence(true) })

@@ -115,6 +115,11 @@ type ChatSession struct {
 	// tool interactions (level-1 human-in-the-loop) can reach the run's own SSE
 	// stream and be canceled when the client disconnects. nil in the TUI.
 	RunCtx context.Context
+	// cfgOverride is the configuration this session samples with, when it is not
+	// the process-wide one: the AG-UI backend sets it per run from the client's
+	// forwardedProps, so two threads can run different models at the same time.
+	// It is runtime-only and never written back.
+	cfgOverride *config.Config
 	// turnCtx is the context of the turn currently in flight (the provider call
 	// plus the tools it runs). It is derived from RunCtx by newGenerationContext
 	// and cleared by finishGeneration; runContext prefers it, so cancelling the

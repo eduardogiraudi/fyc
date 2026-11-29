@@ -310,6 +310,7 @@ func printHelp() {
 	fmt.Println("  fuckyourcli status       show whether a newer release is available")
 	fmt.Println("  fuckyourcli update       update to the latest release (or: update <version>)")
 	fmt.Println("  fuckyourcli models       model catalog: 'models' shows stats, 'models update' refreshes from models.dev")
+	fmt.Println("  fuckyourcli sessions     saved conversations: 'sessions list' | 'sessions show <id>' (--json for clients)")
 	fmt.Println("  fuckyourcli add <source> install a plugin (skills + MCP); use 'add --help' for options")
 	fmt.Println("  fuckyourcli mcp          OAuth: status | login <name> | logout <name>")
 	fmt.Println()

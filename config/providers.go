@@ -187,8 +187,13 @@ func SwitchToAnthropicProvider(name, model string, saveToFile bool) error {
 
 // GetCurrentProviderInfo returns a human-readable string describing current provider and model
 func GetCurrentProviderInfo() string {
-	cfg := Get()
+	return Get().ProviderInfo()
+}
 
+// ProviderInfo renders the provider and model of this configuration, the line
+// the status bar and the AG-UI metadata show. It reads the receiver, so a run
+// that pinned its own selection reports the model it actually used.
+func (cfg Config) ProviderInfo() string {
 	if cfg.Provider == ProviderGemini {
 		return fmt.Sprintf("Google Gemini (%s)", cfg.Model)
 	} else if cfg.Provider == ProviderOpenAICompatible {

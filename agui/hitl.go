@@ -144,6 +144,16 @@ func runStateFrom(ctx context.Context) (runState, bool) {
 	return st, ok
 }
 
+// ThreadIDFrom returns the conversation the context's run belongs to. It is
+// what lets a process-wide interactor apply a per-thread policy.
+func ThreadIDFrom(ctx context.Context) (string, bool) {
+	st, ok := runStateFrom(ctx)
+	if !ok || st.threadID == "" {
+		return "", false
+	}
+	return st.threadID, true
+}
+
 // pendingInteraction is one parked tool goroutine.
 type pendingInteraction struct {
 	id       string

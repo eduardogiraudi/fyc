@@ -34,13 +34,21 @@ type hitlInteractor struct {
 	broker  *agui.Broker
 	policy  *tools.HeadlessInteractor
 	enabled bool
+	// policies is the per-conversation approval policy. It is read at every
+	// tool call, so a client can switch one conversation to auto without
+	// touching the others running beside it.
+	policies *agui.Policies
+	// auto answers a request the way the "auto" policy does.
+	auto *tools.HeadlessInteractor
 }
 
-func newHITLInteractor(broker *agui.Broker, policy string, enabled bool) *hitlInteractor {
+func newHITLInteractor(broker *agui.Broker, policy string, enabled bool, policies *agui.Policies) *hitlInteractor {
 	return &hitlInteractor{
-		broker:  broker,
-		policy:  tools.NewHeadlessInteractor(policy),
-		enabled: enabled,
+		broker:   broker,
+		policy:   tools.NewHeadlessInteractor(policy),
+		enabled:  enabled,
+		policies: policies,
+		auto:     tools.NewHeadlessInteractor("auto"),
 	}
 }
 
@@ -48,6 +56,13 @@ func newHITLInteractor(broker *agui.Broker, policy string, enabled bool) *hitlIn
 func (h *hitlInteractor) Interact(ctx context.Context, req tools.InteractionRequest) (tools.InteractionResponse, error) {
 	if !h.enabled {
 		return h.policy.Interact(ctx, req)
+	}
+	// A conversation switched to auto approves without asking. Questions are
+	// not approvals: they are still asked, because the window can answer them.
+	if h.policies != nil && req.Kind != tools.KindQuestion {
+		if thread, ok := agui.ThreadIDFrom(ctx); ok && h.policies.Auto(thread) {
+			return h.auto.Interact(ctx, req)
+		}
 	}
 
 	payload := agui.InteractionRequest{

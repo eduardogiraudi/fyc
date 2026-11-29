@@ -29,6 +29,10 @@ type Options struct {
 	// Permissions is the headless approval policy ("auto" or "deny"). It is
 	// consumed by package main to configure tools.NewHeadlessInteractor.
 	Permissions string
+	// Policies is the per-thread approval policy. When nil the server builds
+	// one from Permissions, so a client can still change a conversation's
+	// policy through the control endpoint.
+	Policies *Policies
 	// MaxThreads is the maximum number of concurrent in-memory threads.
 	MaxThreads int
 	// Interactions is the level-1 human-in-the-loop broker. When nil the server
@@ -53,6 +57,12 @@ type RunRequest struct {
 	// a run that ended with an interrupt outcome. The Runner then replays the
 	// pending tool calls instead of treating the history as new input.
 	Resume bool
+	// Selection is the provider/model this run asked for through
+	// RunAgentInput.forwardedProps. The zero value means "the process default".
+	Selection RunSelection
+	// Retry is true when the run re-samples the conversation instead of taking
+	// new input: the failed turn is already in the history.
+	Retry bool
 }
 
 // Runner executes one agent run, streaming output into sink.
@@ -69,9 +79,10 @@ type ThreadPreparer interface {
 
 // Server is the AG-UI HTTP server.
 type Server struct {
-	opts   Options
-	runner Runner
-	broker *Broker
+	opts     Options
+	runner   Runner
+	broker   *Broker
+	policies *Policies
 }
 
 // NewServer builds a Server.
@@ -85,17 +96,25 @@ func NewServer(opts Options, runner Runner) *Server {
 	if opts.Interactions == nil {
 		opts.Interactions = NewBroker(opts.InteractionTimeout)
 	}
-	return &Server{opts: opts, runner: runner, broker: opts.Interactions}
+	if opts.Policies == nil {
+		opts.Policies = NewPolicies(opts.Permissions)
+	}
+	return &Server{opts: opts, runner: runner, broker: opts.Interactions, policies: opts.Policies}
 }
 
 // Broker exposes the level-1 human-in-the-loop broker.
 func (s *Server) Broker() *Broker { return s.broker }
+
+// Policies exposes the per-thread approval policy store.
+func (s *Server) Policies() *Policies { return s.policies }
 
 // Handler returns the HTTP handler (useful for tests).
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/healthz", s.handleHealthz)
 	mux.HandleFunc("POST /runs/{runId}/interactions/{interactionId}", s.handleInteraction)
+	mux.HandleFunc("GET /control/policy", s.handlePolicy)
+	mux.HandleFunc("POST /control/policy", s.handlePolicy)
 	mux.HandleFunc("/", s.handleRun)
 	return mux
 }
@@ -109,6 +128,55 @@ func (s *Server) handleHealthz(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
 	_, _ = io.WriteString(w, "ok\n")
+}
+
+// handlePolicy reads or changes the approval policy of one conversation.
+//
+//	GET  /control/policy?threadId=…  → {"permissions":"auto"|"deny"}
+//	POST /control/policy             ← {"threadId":"…","permissions":"auto"|"deny"}
+//
+// The policy is read at every tool call, so a change applies to the next one,
+// even inside a run already in flight — the same behaviour as the terminal's
+// ctrl+o switch, but scoped to the conversation instead of the process.
+func (s *Server) handlePolicy(w http.ResponseWriter, r *http.Request) {
+	corsApplied := s.applyCORS(w, r)
+	if r.Method == http.MethodOptions {
+		if corsApplied {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if !s.authorized(r) {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+	switch r.Method {
+	case http.MethodGet:
+		threadID := r.URL.Query().Get("threadId")
+		writePolicy(w, s.policies.Policy(threadID))
+	case http.MethodPost:
+		var body struct {
+			ThreadID    string `json:"threadId"`
+			Permissions string `json:"permissions"`
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&body); err != nil {
+			http.Error(w, "invalid policy body: "+err.Error(), http.StatusBadRequest)
+			return
+		}
+		writePolicy(w, s.policies.Set(body.ThreadID, body.Permissions))
+	default:
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+	}
+}
+
+func writePolicy(w http.ResponseWriter, policy string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_ = json.NewEncoder(w).Encode(struct {
+		Permissions string `json:"permissions"`
+	}{Permissions: policy})
 }
 
 func (s *Server) handleRun(w http.ResponseWriter, r *http.Request) {
@@ -183,10 +251,12 @@ func (s *Server) handleRun(w http.ResponseWriter, r *http.Request) {
 	}
 
 	req := RunRequest{
-		ThreadID: input.ThreadID,
-		RunID:    input.RunID,
-		Messages: MessagesFromInput(input.Messages),
-		Resume:   len(input.Resume) > 0,
+		ThreadID:  input.ThreadID,
+		RunID:     input.RunID,
+		Messages:  MessagesFromInput(input.Messages),
+		Resume:    len(input.Resume) > 0,
+		Selection: input.Selection(),
+		Retry:     input.Selection().Retry,
 	}
 
 	// Attach the run to the context so tool interactions can reach this run's
@@ -211,10 +281,14 @@ func (s *Server) handleRun(w http.ResponseWriter, r *http.Request) {
 		if !errors.Is(runErr, context.Canceled) {
 			s.logf("run %s (thread %s) failed: %v", input.RunID, input.ThreadID, runErr)
 		}
-		sink.Emit(NewRunError(runErr.Error(), ""))
+		errEvent := NewRunError(runErr.Error(), "")
+		errEvent.Usage = sink.Usage()
+		sink.Emit(errEvent)
 		return
 	}
-	sink.Emit(NewRunFinished(input.ThreadID, input.RunID, sink.Metadata()))
+	finished := NewRunFinished(input.ThreadID, input.RunID, sink.Metadata())
+	finished.Usage = sink.Usage()
+	sink.Emit(finished)
 }
 
 // handleInteraction receives the client answer to a parked interaction (level-1

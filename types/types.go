@@ -405,6 +405,27 @@ type StatusLineSink interface {
 	WriteStatusLine(text string)
 }
 
+// UsageSink is an optional extension of OutputSink for sinks that want the
+// structured token accounting of a turn beside the rendered stats line. The
+// AG-UI backend turns it into the protocol's TokenUsage array; the TUI keeps
+// the formatted line and ignores it.
+type UsageSink interface {
+	WriteUsage(usage TokenUsage)
+}
+
+// TokenUsage is the token accounting of one model call, in the shape AG-UI's
+// TokenUsage uses: InputTokens is the whole prompt (the cached and cache-write
+// parts included) and the cache counts are parts of it, never additions.
+type TokenUsage struct {
+	Provider              string
+	Model                 string
+	InputTokens           int
+	OutputTokens          int
+	TotalTokens           int
+	CachedInputTokens     int
+	CacheWriteInputTokens int
+}
+
 // StreamAttemptSink can retract a failed sampling request's output without
 // undoing earlier tool batches. Begin must confirm the running UI supports it.
 // End keeps the last attempt visible, including when retries are exhausted.

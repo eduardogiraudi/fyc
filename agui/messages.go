@@ -25,6 +25,39 @@ type RunAgentInput struct {
 	Resume []ResumeEntry `json:"resume,omitempty"`
 }
 
+// RunSelection is the fyc-specific payload of RunAgentInput.forwardedProps: the
+// provider and model this run should sample with. The protocol attaches no
+// meaning to forwardedProps and forbids intermediaries from altering it, which
+// makes it the standard channel for an application-specific choice like this
+// one. Kind is the provider list (gemini, codex, openai, responses, anthropic)
+// and Provider the entry name inside it; both empty means "the process default".
+type RunSelection struct {
+	Kind     string `json:"kind,omitempty"`
+	Provider string `json:"provider,omitempty"`
+	Model    string `json:"model,omitempty"`
+	// Retry asks the runner to sample the conversation again without appending
+	// the client's message: the failed turn is already in the history, and a
+	// retry must not duplicate it or re-execute the tools it completed.
+	Retry bool `json:"retry,omitempty"`
+}
+
+// Selection decodes the run's forwardedProps. A payload that is absent, not an
+// object, or carries none of the selection keys yields the zero value, so a
+// client that uses forwardedProps for something else keeps working.
+func (in RunAgentInput) Selection() RunSelection {
+	var sel RunSelection
+	if len(in.ForwardedProps) == 0 {
+		return sel
+	}
+	_ = json.Unmarshal(in.ForwardedProps, &sel)
+	return sel
+}
+
+// Empty reports whether the selection asks for nothing.
+func (s RunSelection) Empty() bool {
+	return s.Kind == "" && s.Provider == "" && s.Model == ""
+}
+
 // Interrupt resume statuses.
 const (
 	// ResumeStatusResolved means the client answered the interrupt; Payload
