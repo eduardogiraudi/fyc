@@ -288,6 +288,9 @@ func handleToolCallsWithSink(s *ChatSession, sink types.OutputSink, toolCalls []
 		// Bind the call to the context: an interaction raised inside the tool
 		// becomes a tool-bound AG-UI interrupt (level 2, reason "tool_call").
 		callCtx := agui.WithToolCall(runCtx, callID, tc.Function.Name)
+		if ts, ok := sink.(types.ToolStartSink); ok {
+			ts.ToolStarted(spinnerLabel)
+		}
 		sink.StartSpinner(spinnerLabel)
 		res := tools.ExecuteToolWithSpinner(callCtx, tc, s.GlobalIgnore, s.workspace(), s.MCPManager)
 		sink.StopSpinner()

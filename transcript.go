@@ -81,6 +81,10 @@ type transcriptState struct {
 	// preamble is how many leading blocks belong to no turn (the startup banner):
 	// rewinding to the first turn keeps them.
 	preamble int
+	// openGroup is the group the chat is still collecting into: a tool call or a
+	// reasoning trace appended while the model writes no text joins it, and the
+	// first text block closes it (see closeGroup). Nil when nothing is open.
+	openGroup *ui.ToolGroup
 }
 
 // cellPos is a position in the transcript: which row, and which column of it.
@@ -101,6 +105,9 @@ func (t *transcriptState) AppendRendered(render func(int) string, width int) {
 }
 
 func (t *transcriptState) appendBlock(block string, render func(int) string) {
+	// Text is what ends a run of tool calls: whatever comes after it belongs to
+	// a new group.
+	t.closeGroup()
 	block = strings.TrimRight(block, "\n")
 	if strings.TrimSpace(block) == "" {
 		return
@@ -115,28 +122,128 @@ func (t *transcriptState) appendBlock(block string, render func(int) string) {
 	t.clamp()
 }
 
-// AppendTool adds a tool result the alt-screen chat expands in place: its
-// marker rows are clickable controls, not decoration.
+// AppendTool adds a tool result to the run the model is producing: consecutive
+// tool calls and reasoning traces share one collapsed group, whose summary row
+// says what the turn did (see ui.ToolGroup). The model's next text block ends the
+// group.
 func (t *transcriptState) AppendTool(tool *ui.ToolOutput) {
 	if tool == nil {
 		return
 	}
-	rows, controls := tool.Rows(t.width)
-	t.appendExpandable(rows, controls, tool)
+	t.appendGroupItem(tool)
 }
 
-// AppendExpandable adds any other block the alt-screen chat expands in place (a
-// finished reasoning trace): its control rows are clickable exactly like a tool
-// result's.
+// AppendReasoning adds a finished reasoning trace to the same run, so the trace
+// stays reachable inside the group instead of claiming a row of its own.
+func (t *transcriptState) AppendReasoning(block *ui.ReasoningBlock) {
+	if block == nil {
+		return
+	}
+	t.appendGroupItem(block)
+}
+
+// SetActivity draws what the run is doing right now: heading on the summary row,
+// live as the row the open list shows for the same work (see ui.ToolGroup). A
+// call announced before any result opens the group, so the run is one block from
+// its first moment; clearing it removes a group that never got an entry.
+func (t *transcriptState) SetActivity(heading, live string) {
+	if !t.groupOpen() {
+		if heading == "" {
+			return
+		}
+		t.openGroup = ui.NewToolGroup()
+		t.blocks = append(t.blocks, transcriptBlock{expand: t.openGroup})
+		if t.offset > 0 {
+			t.offset++
+		}
+	}
+	t.openGroup.SetActivity(heading, live)
+	t.refreshOpenGroup()
+}
+
+// SetThinking draws the plain rows of the reasoning trace still being produced
+// inside the open group. They belong to the run, so a collapsed group keeps them
+// out of sight instead of leaving them on screen under its heading.
+func (t *transcriptState) SetThinking(rows []string) {
+	if !t.groupOpen() {
+		return
+	}
+	t.openGroup.SetThinking(rows)
+	t.refreshOpenGroup()
+}
+
+// GroupOpen reports whether a run is being collected, which is also where the
+// work in progress is announced.
+func (t *transcriptState) GroupOpen() bool { return t.groupOpen() }
+
+// appendGroupItem collects a finished item into the open group, opening one on
+// the last row of the transcript when there is none. Only finished work becomes
+// an entry: what is running is the group's activity.
+func (t *transcriptState) appendGroupItem(item ui.GroupItem) {
+	if !t.groupOpen() {
+		t.openGroup = ui.NewToolGroup()
+		t.blocks = append(t.blocks, transcriptBlock{expand: t.openGroup})
+	}
+	t.openGroup.Add(item)
+	t.refreshOpenGroup()
+}
+
+// refreshOpenGroup re-renders the group being collected in place. The group is
+// the last block by construction, so growing it only rewrites the trailing rows.
+func (t *transcriptState) refreshOpenGroup() {
+	if !t.groupOpen() {
+		return
+	}
+	idx := len(t.blocks) - 1
+	old := len(t.blocks[idx].rows)
+	rows, controls := t.openGroup.Rows(t.renderWidth())
+	t.blocks[idx].rows, t.blocks[idx].controls = rows, controls
+	// Its rows are the trailing lines, because it is the last block.
+	t.lines = append(t.lines[:len(t.lines)-old], rows...)
+	if t.offset > 0 {
+		// A reader scrolled up keeps the rows they were looking at.
+		t.offset += len(rows) - old
+	}
+	if len(rows) == 0 {
+		// A group with nothing to say any more (no entry, nothing running) goes:
+		// an interrupted call must not leave its announcement behind.
+		t.blocks = t.blocks[:idx]
+		t.openGroup = nil
+	}
+	t.trim()
+	t.clamp()
+}
+
+// closeGroup ends the run: the next tool call starts a new one.
+func (t *transcriptState) closeGroup() {
+	t.openGroup = nil
+}
+
+// groupOpen reports whether the collected group survived the row cap: a group
+// larger than the whole transcript is evicted like any other block, and a
+// forgotten pointer would keep writing into rows that are no longer there.
+func (t *transcriptState) groupOpen() bool {
+	n := len(t.blocks)
+	return t.openGroup != nil && n > 0 && t.blocks[n-1].expand == expandable(t.openGroup)
+}
+
+// renderWidth is the width blocks are rendered at: the terminal width once a
+// block or a resize told us, and the historical default before that.
+func (t *transcriptState) renderWidth() int {
+	if t.width <= 0 {
+		return 80
+	}
+	return t.width
+}
+
+// AppendExpandable adds any other block the alt-screen chat expands in place:
+// it stands on its own, so it also ends the run of tool calls before it.
 func (t *transcriptState) AppendExpandable(e expandable) {
 	if e == nil {
 		return
 	}
-	width := t.width
-	if width <= 0 {
-		width = 80
-	}
-	rows, controls := e.Rows(width)
+	t.closeGroup()
+	rows, controls := e.Rows(t.renderWidth())
 	t.appendExpandable(rows, controls, e)
 }
 
@@ -226,6 +333,9 @@ func (t *transcriptState) Resize(width int) {
 
 func (t *transcriptState) Clone() *transcriptState {
 	copy := *t
+	// The group being collected stays behind: the snapshot must not grow with
+	// the rows appended after it, and a rollback ends the run anyway.
+	copy.openGroup = nil
 	copy.lines = append([]string(nil), t.lines...)
 	copy.blocks = append([]transcriptBlock(nil), t.blocks...)
 	copy.turnStarts = append([]int(nil), t.turnStarts...)

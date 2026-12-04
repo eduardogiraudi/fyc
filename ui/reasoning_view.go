@@ -5,13 +5,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/charmbracelet/bubbles/viewport"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/muesli/reflow/ansi"
 )
 
 type ReasoningView struct {
-	vp      viewport.Model
 	tracker ReasoningTracker
 	frame   int
 	width   int
@@ -25,8 +23,7 @@ func NewReasoningView(width, height int) ReasoningView {
 	if height <= 0 {
 		height = 7
 	}
-	vp := viewport.New(width, height)
-	return ReasoningView{vp: vp, width: width, height: height}
+	return ReasoningView{width: width, height: height}
 }
 
 func (r *ReasoningView) Resize(width, height int) {
@@ -38,9 +35,6 @@ func (r *ReasoningView) Resize(width, height int) {
 	}
 	r.width = width
 	r.height = height
-	r.vp.Width = width
-	r.vp.Height = height
-	r.refresh()
 }
 
 func (r *ReasoningView) Active() bool { return r.tracker.Active() }
@@ -54,7 +48,6 @@ func (r *ReasoningView) Append(delta string) tea.Cmd {
 		cmd = ReasoningTickCmd()
 	}
 	r.tracker.Append(delta)
-	r.refresh()
 	return cmd
 }
 
@@ -82,35 +75,64 @@ func (r *ReasoningView) FinishTrace() (label, text string) {
 func (r *ReasoningView) Clear() {
 	r.tracker.Reset()
 	r.frame = 0
-	r.vp.SetContent("")
 }
 
-func (r *ReasoningView) View() string {
+// Label is the one-row "I am thinking" line: it is what the group of the run
+// announces on its heading while the trace is being produced.
+func (r *ReasoningView) Label() string {
 	if !r.tracker.Active() {
 		return ""
 	}
-	label := fmt.Sprintf("%s %s", SpinnerFrame(r.frame), "I am thinking...")
-	body := r.vp.View()
-	if strings.TrimSpace(body) == "" {
-		return label
-	}
-	return label + "\n" + body
+	return fmt.Sprintf("%s %s", SpinnerFrame(r.frame), "I am thinking...")
 }
 
-func (r *ReasoningView) refresh() {
-	if !r.tracker.Active() {
-		return
+func (r *ReasoningView) View() string {
+	rows := r.Rows(r.width)
+	if len(rows) == 0 {
+		return ""
 	}
-	contentWidth := r.width - 2
+	return strings.Join(rows, "\n")
+}
+
+// Rows is the whole live view: the "I am thinking" label and the trace.
+func (r *ReasoningView) Rows(width int) []string {
+	label := r.Label()
+	if label == "" {
+		return nil
+	}
+	return append([]string{label}, r.Trace(width)...)
+}
+
+// Trace is the text so far, wrapped to fit width and capped to the rows the frame
+// has room for, each line behind the live view's vertical rule. The group of the
+// run draws its own rule, so it takes TraceRows instead.
+func (r *ReasoningView) Trace(width int) []string {
+	lines := r.TraceRows(width)
+	rows := make([]string, 0, len(lines))
+	for _, line := range lines {
+		rows = append(rows, GrayStyle.Render("│")+" "+DimStyle.Render(line))
+	}
+	return rows
+}
+
+// TraceRows is the text so far as plain lines, wrapped to fit width and capped to
+// the rows the frame has room for.
+func (r *ReasoningView) TraceRows(width int) []string {
+	if !r.tracker.Active() {
+		return nil
+	}
+	if width <= 0 {
+		width = 80
+	}
+	contentWidth := width - 2
 	if contentWidth < 20 {
 		contentWidth = 20
 	}
 	lines := wrapANSIText(r.tracker.Text(), contentWidth)
-	for i := range lines {
-		lines[i] = GrayStyle.Render("│") + " " + DimStyle.Render(lines[i])
+	if len(lines) > r.height {
+		lines = lines[len(lines)-r.height:]
 	}
-	r.vp.SetContent(strings.Join(lines, "\n"))
-	r.vp.GotoBottom()
+	return lines
 }
 
 type ReasoningTickMsg struct{}

@@ -4,6 +4,12 @@ package ui
 type StreamTextMsg struct{ Token string }
 type StreamReasoningMsg struct{ Delta string }
 type StreamSpinnerStartMsg struct{ Label string }
+
+// StreamToolStartMsg announces a tool call that is about to run. StartSpinner
+// also covers work that is not a tool (compaction, a provider executing a call
+// itself); this one exists so the transcript can announce the call on the heading
+// of the group it belongs to.
+type StreamToolStartMsg struct{ Label string }
 type StreamSpinnerStopMsg struct{}
 type StreamDiffCraftMsg struct {
 	Label    string

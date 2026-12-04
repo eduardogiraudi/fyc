@@ -390,6 +390,14 @@ type DiffCraftSink interface {
 	WriteDiffCraftFor(label string, add, del int)
 }
 
+// ToolStartSink is an optional extension of OutputSink for sinks that want to
+// tell a tool call apart from any other spinner: the alt-screen transcript
+// announces the call on the heading of the group it belongs to, and only a call
+// belongs there (compaction and a provider executing a call itself do not).
+type ToolStartSink interface {
+	ToolStarted(label string)
+}
+
 // ToolDetailSink is an optional extension of OutputSink for sinks that can show
 // the human-facing detail of a tool result (ToolResult.Detail) next to its text.
 // Sinks that do not implement it keep the plain WriteToolOutput.

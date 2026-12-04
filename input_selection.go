@@ -12,7 +12,9 @@ import (
 // rowsSelection is a drag selection over the rows one part of the frame drew.
 // The transcript keeps its own selection (its rows outlive a frame, so it can
 // survive a resize); the input bar does not, because its rows are redrawn from
-// the model every time. A key press or a resize therefore drops it.
+// the model every time. It is the one selection that outlives its own drag
+// instead: the release leaves it painted so the next key deletes the text it
+// covers, and only a resize drops it.
 type rowsSelection struct {
 	active bool
 	anchor cellPos

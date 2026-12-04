@@ -8,6 +8,7 @@ import (
 	"fuckyourcli/ui"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
 )
 
 func TestTranscriptFollowsTheTail(t *testing.T) {
@@ -225,5 +226,89 @@ func TestReplModeIgnoresTheWheel(t *testing.T) {
 	m = next.(chatModel)
 	if m.transcript != nil {
 		t.Fatal("the inline REPL must not keep a transcript")
+	}
+}
+
+// A run of tool calls and reasoning traces is one block, and the model's next
+// text ends it: two groups never merge across the answer in between.
+func TestTranscriptGroupsToolCallsUntilText(t *testing.T) {
+	tr := &transcriptState{}
+	tr.Resize(80)
+	tr.AppendTool(ui.NewToolOutput("patched file a.go", "ok", ""))
+	tr.AppendTool(ui.NewToolOutput("ran 'go build'", "ok", ""))
+	if len(tr.blocks) != 1 {
+		t.Fatalf("the run split into %d blocks", len(tr.blocks))
+	}
+
+	tr.Append("the answer")
+	if len(tr.blocks) != 2 {
+		t.Fatalf("the text did not close the group: %d blocks", len(tr.blocks))
+	}
+
+	tr.AppendTool(ui.NewToolOutput("read a.go", "ok", ""))
+	if len(tr.blocks) != 3 {
+		t.Fatalf("the call after the text did not start a new group: %d blocks", len(tr.blocks))
+	}
+	if got := tr.blocks[2].expand; got == tr.blocks[0].expand {
+		t.Fatal("the second run reused the first group")
+	}
+	view := strings.Join(tr.lines, "\n")
+	for _, want := range []string{"edited 1 file, ran 1 command", "the answer", "read 1 file"} {
+		if !strings.Contains(ansi.Strip(view), want) {
+			t.Fatalf("the transcript is missing %q:\n%s", want, ansi.Strip(view))
+		}
+	}
+	if strings.Contains(ansi.Strip(view), "patched file a.go") {
+		t.Fatalf("the group was not collapsed:\n%s", ansi.Strip(view))
+	}
+}
+
+// A finished turn never leaves a group open, and a rewound transcript forgets
+// the one it was collecting: appending into rows that are gone must be
+// impossible.
+func TestTranscriptGroupClosesWithTheTurn(t *testing.T) {
+	tr := &transcriptState{}
+	tr.Resize(80)
+	tr.AppendTool(ui.NewToolOutput("patched file a.go", "ok", ""))
+	tr.CloseTurn()
+	if tr.openGroup != nil {
+		t.Fatal("the turn boundary kept the group open")
+	}
+	blocks := len(tr.blocks)
+	tr.AppendTool(ui.NewToolOutput("ran 'true'", "ok", ""))
+	if len(tr.blocks) != blocks+1 {
+		t.Fatalf("the call after the boundary joined the finished turn: %d blocks", len(tr.blocks))
+	}
+
+	tr.Append("answer")
+	tr.AppendTool(ui.NewToolOutput("read a.go", "ok", ""))
+	tr.CloseTurn()
+	before := len(tr.lines)
+	if rows := tr.RewindTurns(1); rows != before-1 {
+		t.Fatalf("rewind removed %d of %d rows", rows, before-1)
+	}
+	if tr.openGroup != nil {
+		t.Fatal("the rewind kept a group open")
+	}
+}
+
+// The retry snapshot must not grow with the rows appended after it.
+func TestTranscriptCloneDropsTheOpenGroup(t *testing.T) {
+	tr := &transcriptState{}
+	tr.Resize(80)
+	tr.AppendTool(ui.NewToolOutput("patched file a.go", "ok", ""))
+	snapshot := tr.Clone()
+	if snapshot.openGroup != nil {
+		t.Fatal("the snapshot kept the group open")
+	}
+	snapshotRows := len(snapshot.lines)
+
+	tr.AppendTool(ui.NewToolOutput("ran 'go build'", "ok", ""))
+	if len(snapshot.lines) != snapshotRows {
+		t.Fatal("growing the live group changed the snapshot")
+	}
+	tr.AppendTool(ui.NewToolOutput("ran 'go test'", "ok", ""))
+	if view := ansi.Strip(strings.Join(tr.lines, "\n")); !strings.Contains(view, "ran 2 commands") {
+		t.Fatalf("the live group stopped growing:\n%s", view)
 	}
 }

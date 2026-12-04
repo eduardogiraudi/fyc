@@ -66,6 +66,9 @@ func rewindTurns(s *ChatSession, turn int) (rows int, ok bool) {
 // yet: a boundary only becomes real once another turn starts on top of it, which
 // is what keeps the count equal to the history's turn count.
 func (t *transcriptState) CloseTurn() {
+	// A finished turn never keeps a group open: its rows belong to the turn, and
+	// the next one starts a group of its own.
+	t.closeGroup()
 	if t.turnClosed {
 		t.turnStarts = append(t.turnStarts, t.turnEnd)
 	}

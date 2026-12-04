@@ -186,6 +186,15 @@ func (s *TerminalOutputSink) WriteReasoning(delta string) {
 	}
 }
 
+// ToolStarted implements types.ToolStartSink: the call is announced on the group
+// of the turn, not as a line of its own.
+func (s *TerminalOutputSink) ToolStarted(label string) {
+	if label == "" {
+		return
+	}
+	s.send(StreamToolStartMsg{Label: label})
+}
+
 func (s *TerminalOutputSink) StartSpinner(label string) {
 	if s.send(StreamSpinnerStartMsg{Label: label}) {
 		return

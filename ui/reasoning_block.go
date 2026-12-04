@@ -63,6 +63,59 @@ func (r *ReasoningBlock) Toggle(id int) bool {
 	return true
 }
 
+// summaryRow is the one-line summary of the trace, the same ❖ line the inline
+// REPL prints, so a finished trace reads the same in both front-ends.
+func (r *ReasoningBlock) summaryRow() string {
+	label := strings.TrimSpace(r.Label)
+	if label == "" {
+		label = "reasoning"
+	}
+	return fmt.Sprintf("%s %s", OkStyle.Render("❖"), InfoStyle.Render(label))
+}
+
+// Head is the summary row: what a tool group lists for this entry.
+func (r *ReasoningBlock) Head(width int) []string {
+	if width <= 0 {
+		width = 80
+	}
+	return clampLines([]string{r.summaryRow()}, width)
+}
+
+// Body is the trace itself, the rows a tool group shows once the entry is
+// unfolded. The standalone block (Rows) draws its own controls instead, because
+// there the summary row is the button.
+func (r *ReasoningBlock) Body(width int) ([]string, []BlockControl) {
+	if width <= 0 {
+		width = 80
+	}
+	trace := stripControlSequences(r.Text)
+	if strings.TrimSpace(trace) == "" {
+		return nil, nil
+	}
+	const prefixCols = 2
+	contentWidth := max(20, width-prefixCols)
+	var out []string
+	for _, line := range strings.Split(trace, "\n") {
+		for _, wrapped := range wrapPlainByANSIWidth(expandTabs(line, tabStopWidth), contentWidth) {
+			if strings.TrimSpace(wrapped) == "" {
+				out = append(out, GrayStyle.Render("│"))
+				continue
+			}
+			out = append(out, GrayStyle.Render("│")+" "+DimStyle.Render(wrapped))
+		}
+	}
+	return clampLines(out, width), nil
+}
+
+// Failed is always false: a reasoning trace is not a call that can fail.
+func (r *ReasoningBlock) Failed() bool { return false }
+
+// Kind is the bucket the trace counts as in a tool group's summary row.
+func (r *ReasoningBlock) Kind() GroupKind { return GroupThought }
+
+// Unfoldable reports whether the trace has anything to reveal.
+func (r *ReasoningBlock) Unfoldable() bool { return strings.TrimSpace(r.Text) != "" }
+
 // Rows renders the block: the summary row alone while collapsed, the whole trace
 // while expanded. Controls reports which returned rows a click can act on,
 // exactly like ToolOutput.

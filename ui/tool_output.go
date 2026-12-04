@@ -120,6 +120,67 @@ func (t *ToolOutput) Toggle(id int) bool {
 // never emit a line wider than the terminal. Controls reports which of the
 // returned rows a click can act on.
 func (t *ToolOutput) Rows(width int) ([]string, []BlockControl) {
+	head := t.Head(width)
+	body, controls := t.body(width, len(head) > 0)
+	if len(head) == 0 && len(body) == 0 {
+		return nil, nil
+	}
+	out := make([]string, 0, len(head)+len(body))
+	out = append(out, head...)
+	out = append(out, body...)
+	for i := range controls {
+		controls[i].Row += len(head)
+	}
+	return out, controls
+}
+
+// Head is the label of the call — the icon and the description, wrapped — and
+// the rows a tool group lists for it. Everything below the label comes from Body.
+func (t *ToolOutput) Head(width int) []string {
+	if width <= 0 {
+		width = 80
+	}
+	if strings.TrimSpace(t.Label) == "" {
+		return nil
+	}
+	failed := t.Failed()
+	icon, labelStyle := ToolStyle.Render("☉"), InfoStyle
+	if failed {
+		icon, labelStyle = ErrorStyle.Render("✗"), ErrorStyle
+	}
+	// The label is untrusted too ("ran '<cmd>'", paths from the model), so it is
+	// wrapped instead of being printed verbatim.
+	label := expandTabs(stripControlSequences(t.Label), tabStopWidth)
+	var out []string
+	for i, l := range wrapPlainByANSIWidth(label, width-2) {
+		if i > 0 {
+			out = append(out, fmt.Sprintf("  %s", labelStyle.Render(l)))
+			continue
+		}
+		out = append(out, fmt.Sprintf("%s %s", icon, labelStyle.Render(l)))
+	}
+	return clampLines(out, width)
+}
+
+// Body is the result and its controls: what a tool group reveals when the entry
+// is unfolded. hasHead tells it whether a label is drawn above, because a call
+// with neither label nor output renders nothing at all.
+func (t *ToolOutput) Body(width int) ([]string, []BlockControl) {
+	return t.body(width, true)
+}
+
+// Failed reports a call whose result is an error.
+func (t *ToolOutput) Failed() bool { return types.ToolResultFailed(t.Result) }
+
+// Kind is the bucket the call counts as in a tool group's summary row.
+func (t *ToolOutput) Kind() GroupKind { return classifyToolLabel(t.Label) }
+
+// Unfoldable reports whether anything is hidden below the label.
+func (t *ToolOutput) Unfoldable() bool {
+	return strings.TrimSpace(t.Result) != "" || strings.TrimSpace(t.Detail) != ""
+}
+
+func (t *ToolOutput) body(width int, hasHead bool) ([]string, []BlockControl) {
 	if width <= 0 {
 		width = 80
 	}
@@ -133,38 +194,22 @@ func (t *ToolOutput) Rows(width int) ([]string, []BlockControl) {
 		contentWidth = 20
 	}
 
-	failed := types.ToolResultFailed(t.Result)
+	failed := t.Failed()
 
 	var out []string
-	if strings.TrimSpace(t.Label) != "" {
-		icon, labelStyle := ToolStyle.Render("☉"), InfoStyle
-		if failed {
-			icon, labelStyle = ErrorStyle.Render("✗"), ErrorStyle
-		}
-		// The label is untrusted too ("ran '<cmd>'", paths from the model), so
-		// it is wrapped instead of being printed verbatim.
-		label := expandTabs(stripControlSequences(t.Label), tabStopWidth)
-		for i, l := range wrapPlainByANSIWidth(label, width-2) {
-			if i > 0 {
-				out = append(out, fmt.Sprintf("  %s", labelStyle.Render(l)))
-				continue
-			}
-			out = append(out, fmt.Sprintf("%s %s", icon, labelStyle.Render(l)))
-		}
-	}
-
 	// Tool results are untrusted payload: drop every escape/control sequence
 	// (an OSC or an unterminated CSI would be swallowed by the terminal
 	// together with the UI drawn after it) and expand tabs, so that the width
 	// we measure is the width the terminal prints.
 	res := stripControlSequences(t.Result)
 	if strings.TrimSpace(res) == "" {
-		if len(out) == 0 {
+		if !hasHead {
 			return nil, nil
 		}
 		out = append(out, fmt.Sprintf("%s %s", GrayStyle.Render("╰"), GrayStyle.Render("(no output)")))
 		return clampLines(out, width), nil
 	}
+
 	formattedRes := res
 	firstLine, _, _ := strings.Cut(res, "\n")
 	summary := anchorEditSummary.FindStringSubmatch(firstLine)
@@ -237,7 +282,6 @@ func (t *ToolOutput) Rows(width int) ([]string, []BlockControl) {
 	}
 
 	// Every row but the last uses the connector; the last one closes the block.
-	base := len(out)
 	for i, row := range body {
 		prefix := "│"
 		if i == len(body)-1 {
@@ -254,7 +298,6 @@ func (t *ToolOutput) Rows(width int) ([]string, []BlockControl) {
 	}
 	out = clampLines(out, width)
 	for i := range controls {
-		controls[i].Row += base
 		controls[i].Width = xansi.StringWidth(out[controls[i].Row])
 	}
 	return out, controls

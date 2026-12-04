@@ -31,6 +31,10 @@ type chatModel struct {
 	reasoning ui.ReasoningView
 
 	spinnerLabel string
+	// toolRunning is the tool call currently executing, or empty: it keeps the
+	// heading's placeholder up from the call's first moment, before the provider
+	// starts its own spinner.
+	toolRunning string
 	// activeSpinnerLabel is the label of the tool call currently running. Unlike
 	// spinnerLabel (what is drawn) it survives a pause/resume cycle: a permission
 	// prompt releases the terminal and clears the transient lines, and on resume
@@ -87,7 +91,9 @@ type chatModel struct {
 
 	// inputSel is a drag selection inside the input bar. The transcript keeps
 	// its own selection; the input rows are redrawn from the model on every
-	// frame, so their selection is anchored in the rows that were drawn.
+	// frame, so their selection is anchored in the rows that were drawn. It is
+	// the one selection that survives its drag: the next key acts on it (see
+	// applyInputSelection).
 	inputSel rowsSelection
 
 	// hit is the geometry of the clickable parts of the last frame (the mode
@@ -204,6 +210,7 @@ func (m chatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case tea.KeyMsg:
 		if m.input.HistorySearchActive() {
+			m.inputSel.clear()
 			updated, cmd := m.input.UpdateComponent(msg)
 			m.input = updated
 			return m, cmd
@@ -223,13 +230,18 @@ func (m chatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, tea.Quit
 		}
 		if m.handleScrollKey(msg) {
+			m.inputSel.clear()
+			return m, nil
+		}
+		// A key is what consumes a drag selection of the input bar: it is the
+		// one selection that outlives the drag, so the next keystroke acts on
+		// what it covers (see applyInputSelection).
+		if m.applyInputSelection(msg) {
 			return m, nil
 		}
 		// Typing goes on while the model works: the input decides what a
 		// submit is allowed to do (see InputSubmitMsg), so it is never
-		// disabled, and the drag selection of the input bar is anchored in
-		// rows that are about to change.
-		m.inputSel.clear()
+		// disabled.
 		updated, cmd := m.input.UpdateComponent(msg)
 		m.input = updated
 		cmds = append(cmds, cmd)
@@ -305,6 +317,9 @@ func (m chatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if row := m.inputRowAt(msg.Y); row >= 0 {
 				m.transcript.SelectionClear()
 				m.inputSel.start(row, msg.X)
+				// A click is also a caret move: the press starts the drag, but
+				// with no drag it must leave the cursor where the pointer is.
+				m.input = m.input.CursorAt(row, msg.X)
 				return m, nil
 			}
 		}
@@ -318,10 +333,17 @@ func (m chatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				case tea.MouseActionRelease:
 					rows, gutters := m.inputRows()
 					text := m.inputSel.text(rows, gutters)
-					m.inputSel.clear()
-					if text != "" {
-						cmds = append(cmds, copySelectionCmd(text))
+					if text == "" {
+						// A press with no drag selects nothing: it only
+						// dismisses whatever was selected before.
+						m.inputSel.clear()
+						break
 					}
+					// Unlike the transcript's, this selection survives the
+					// release: it stays painted, and the next key acts on it —
+					// select and delete in one go (applyInputSelection). The copy
+					// is still taken, so a selection is not just a deletion.
+					cmds = append(cmds, copySelectionCmd(text))
 				}
 				return m, tea.Sequence(nonNil(cmds)...)
 			}
@@ -408,6 +430,7 @@ func (m chatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmds = append(cmds, m.flushTextCmd())
 		cmds = append(cmds, m.finishReasoningCmd())
 		m.clearTransient()
+		m.clearToolRunning()
 		m.statsProviderInfo = currentProviderLine()
 		// The boundary comes after the flush: the tail of the turn belongs to the
 		// turn, and /undo has to retract it with the rest.
@@ -435,6 +458,7 @@ func (m chatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.transcript.SelectionClear()
 			m.textBuf = ""
 			m.reasoning = ui.NewReasoningView(m.width, reasoningHeight(m.height))
+			m.clearLive()
 			m.clearTransient()
 			m.activeSpinnerLabel = ""
 			m.copyNotice = ""
@@ -471,6 +495,7 @@ func (m chatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.clearTransient()
 		m.finishReasoningCmd()
 		m.reasoning = ui.NewReasoningView(m.width, reasoningHeight(m.height))
+		m.clearLive()
 		m.copyNotice = ""
 		m.hover = hoverNone
 		msg.Reply <- m.transcript.RewindTurns(msg.Turn)
@@ -488,23 +513,36 @@ func (m chatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case ui.StreamReasoningMsg:
 		cmd := m.reasoning.Append(msg.Delta)
+		m.syncActivity()
 		cmds = append(cmds, cmd)
 
 	case ui.ReasoningTickMsg:
+		m.spinnerFrame++ // the placeholder on the heading keeps moving
 		cmds = append(cmds, m.reasoning.Tick())
+		m.syncActivity()
+
+	case ui.StreamToolStartMsg:
+		// The call opens the group of the run, so it is one block from its first
+		// moment to its last result; what it is doing stays a placeholder on the
+		// heading (see syncActivity).
+		m.toolRunning = msg.Label
+		m.syncActivity()
 
 	case ui.StreamSpinnerStartMsg:
 		cmds = append(cmds, m.finishReasoningCmd())
 		m.spinnerLabel = msg.Label
 		m.activeSpinnerLabel = msg.Label
+		m.syncActivity()
 		cmds = append(cmds, m.scheduleSpinnerTick())
 
 	case ui.StreamSpinnerStopMsg:
 		m.spinnerLabel = ""
 		m.activeSpinnerLabel = ""
+		m.syncActivity()
 
 	case ui.SpinnerTickMsg:
 		m.spinnerTickScheduled = false
+		m.syncActivity()
 		if m.subagentPanel != nil {
 			m.subagentPanel.Tick()
 			cmds = append(cmds, m.scheduleSpinnerTick())
@@ -520,10 +558,14 @@ func (m chatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.diffAdd = msg.Add
 		m.diffDel = msg.Del
 		m.diffLabel = msg.Label
+		m.syncActivity()
 		cmds = append(cmds, m.scheduleSpinnerTick())
 
 	case ui.StreamDiffCraftDoneMsg:
+		// The patch being written is the work in progress: the counters go with
+		// it, on the heading and in the open list.
 		m.diffActive = false
+		m.syncActivity()
 
 	case ui.StreamToolOutputMsg:
 		m.textBuf = strings.TrimRight(m.textBuf, "\n\r ")
@@ -531,6 +573,7 @@ func (m chatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmds = append(cmds, m.finishReasoningCmd())
 		m.clearTransient()
 		m.subagentPanel = nil
+		m.clearToolRunning()
 		if m.transcript != nil {
 			// The transcript keeps the whole result: the marker row is a button
 			// that expands what the inline REPL only truncates.
@@ -547,6 +590,7 @@ func (m chatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.Tool == nil {
 			break
 		}
+		m.clearToolRunning()
 		if m.transcript != nil {
 			m.transcript.AppendTool(msg.Tool)
 			break
@@ -557,6 +601,7 @@ func (m chatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmds = append(cmds, m.flushTextCmd())
 		cmds = append(cmds, m.finishReasoningCmd())
 		m.clearTransient()
+		m.clearToolRunning()
 		cmds = append(cmds, m.printCmd(""))
 
 	case ui.StreamNewlineMsg:
@@ -712,18 +757,28 @@ func (m chatModel) livePartsIndexed() ([]string, int) {
 // inline REPL it is drawn above the status bar; in alt-screen mode it is not
 // pinned to the input but appended to the scrolling transcript, so it never
 // covers the history and never makes the first messages jump from the bottom.
+// toolLine is a one-line spinner: the frame glyph and the label of the work in
+// progress.
+func (m chatModel) toolLine(label string) string {
+	return fmt.Sprintf("%s %s", ui.SpinnerFrame(m.spinnerFrame), label)
+}
+
 func (m chatModel) currentOutputParts() []string {
 	var parts []string
-	if m.reasoning.Active() {
+	// Once a run is collecting, its work in progress belongs to the group: the
+	// heading carries a placeholder and the trace unfolds inside the list, so no
+	// command line is ever drawn beside the group.
+	grouped := m.transcript != nil && m.transcript.GroupOpen()
+	if m.reasoning.Active() && !grouped {
 		parts = append(parts, m.reasoning.View())
 	}
 	if m.subagentPanel != nil && !m.subagentPanel.AllDone() {
 		parts = append(parts, m.subagentPanel.View(m.width))
 	}
-	if m.spinnerLabel != "" {
-		parts = append(parts, fmt.Sprintf("%s %s", ui.SpinnerFrame(m.spinnerFrame), m.spinnerLabel))
+	if m.spinnerLabel != "" && !grouped {
+		parts = append(parts, m.toolLine(m.spinnerLabel))
 	}
-	if m.diffActive {
+	if m.diffActive && !grouped {
 		label := m.diffLabel
 		if label == "" {
 			label = "patching file"
@@ -819,6 +874,34 @@ func (m chatModel) inputView() string {
 // rendering.
 func (m chatModel) inputRows() ([]string, []int) {
 	return m.input.ViewRows()
+}
+
+// applyInputSelection consumes a drag selection of the input bar with a key
+// press. Unlike the transcript's, it outlives its own drag, so it is the next
+// keystroke that acts on it: a key that edits text deletes what is selected
+// first — a typed rune then replaces it, while backspace and delete only remove
+// it, so those are swallowed instead of eating one more cell. Every other key
+// (navigation, enter, tab) drops the highlight and goes on as usual.
+func (m *chatModel) applyInputSelection(key tea.KeyMsg) (consumed bool) {
+	if !m.inputSel.active {
+		return false
+	}
+	editing, consumed := true, false
+	switch key.Type {
+	case tea.KeyBackspace, tea.KeyDelete, tea.KeyCtrlK, tea.KeyCtrlU:
+		consumed = true
+	case tea.KeyRunes, tea.KeySpace:
+	default:
+		editing = false
+	}
+	if !editing {
+		m.inputSel.clear()
+		return false
+	}
+	start, end := m.inputSel.ends()
+	m.input = m.input.DeleteRange(start.row, start.col, end.row, end.col)
+	m.inputSel.clear()
+	return consumed
 }
 
 // inputRowAt maps a screen row of the last frame to the row index of the input
@@ -1171,15 +1254,21 @@ func (m *chatModel) flushTextCmd() tea.Cmd {
 }
 
 // finishReasoningCmd closes the reasoning trace. The alt-screen transcript keeps
-// it as a block the user unfolds with a click; the inline REPL, which has no
-// clickable rows, prints the summary only.
+// it inside the group of the run it belongs to, unfolded with a click; the inline
+// REPL, which has no clickable rows, prints the summary only.
 func (m *chatModel) finishReasoningCmd() tea.Cmd {
 	label, trace := m.reasoning.FinishTrace()
+	if m.transcript != nil {
+		// The trace stops being work in progress: its rows become the entry, and
+		// what is still running (if anything) keeps the heading's placeholder.
+		m.transcript.SetThinking(nil)
+		m.syncActivity()
+	}
 	if label == "" {
 		return nil
 	}
 	if m.transcript != nil {
-		m.transcript.AppendExpandable(ui.NewReasoningBlock(label, trace))
+		m.transcript.AppendReasoning(ui.NewReasoningBlock(label, trace))
 		return nil
 	}
 	return m.printCmd(fmt.Sprintf("%s %s", ui.OkStyle.Render("❖"), ui.InfoStyle.Render(label)))
@@ -1217,6 +1306,92 @@ func (m *chatModel) handleScrollKey(msg tea.KeyMsg) bool {
 		return false
 	}
 	return true
+}
+
+// syncActivity puts the work in progress on the group of the run: one phrase on
+// its heading (see liveActivity), because the heading is a single row, and the
+// call's own label inside the open list (see liveRow), where a reader who
+// unfolded the group is asking what exactly is running. Nothing of the run is
+// ever drawn beside the group; without a group (a turn that has not called a tool
+// yet) the trace stays in the live tail, since there is no heading to put it on.
+func (m *chatModel) syncActivity() {
+	if m.transcript == nil {
+		return
+	}
+	// Only a real call opens a group; work that is not a call (compaction, a
+	// provider executing one itself) is announced only once the group exists.
+	if !m.transcript.GroupOpen() && m.toolRunning == "" {
+		return
+	}
+	m.transcript.SetActivity(m.liveActivity(), m.liveRow())
+	if m.reasoning.Active() {
+		m.transcript.SetThinking(m.reasoning.TraceRows(m.width - 2))
+	}
+}
+
+// liveActivity names what the model is doing right now — "reasoning",
+// "patching file", "running command" — in one phrase: the heading is a single row,
+// so the call itself never appears there.
+func (m chatModel) liveActivity() string {
+	switch {
+	case m.reasoning.Active():
+		return ui.ActivityReasoning
+	case m.diffActive:
+		return ui.ActivityLabel(m.diffLabel)
+	case m.spinnerLabel != "":
+		return ui.ActivityLabel(m.spinnerLabel)
+	case m.toolRunning != "":
+		return ui.ActivityLabel(m.toolRunning)
+	}
+	return ""
+}
+
+// liveRow is the same work in progress as the open list draws it: the label the
+// call announced, arguments included, with the spinner glyph that keeps it
+// moving. The patch counters ride along, because they have nowhere else to go
+// while the run is collected in a group (see currentOutputParts).
+func (m chatModel) liveRow() string {
+	frame := ui.SpinnerFrame(m.spinnerFrame)
+	switch {
+	case m.reasoning.Active():
+		// The trace's own heading: the same line the live tail shows before a
+		// group exists, so unfolding the run does not lose it.
+		return m.reasoning.Label()
+	case m.diffActive:
+		label := m.diffLabel
+		if label == "" {
+			label = "patching file"
+		}
+		return fmt.Sprintf("%s %s  %s  %s", frame, label,
+			ui.AddStyle.Render(fmt.Sprintf("+%d", m.diffAdd)),
+			ui.DeleteStyle.Render(fmt.Sprintf("-%d", m.diffDel)))
+	case m.spinnerLabel != "":
+		return frame + " " + m.spinnerLabel
+	case m.toolRunning != "":
+		return frame + " " + m.toolRunning
+	}
+	return ""
+}
+
+// clearLive drops the work in progress from the group: nothing is running any
+// more (the turn ended, it was interrupted, or the frame was rebuilt).
+func (m *chatModel) clearLive() {
+	m.toolRunning = ""
+	if m.transcript != nil {
+		m.transcript.SetThinking(nil)
+		m.transcript.SetActivity("", "")
+	}
+}
+
+// clearToolRunning drops the work in progress from the heading of the group. The
+// result that follows takes it away too; this one also covers a turn that dies
+// before its result arrives, and leaves no empty group behind.
+func (m *chatModel) clearToolRunning() {
+	m.toolRunning = ""
+	if m.transcript != nil {
+		m.transcript.SetThinking(nil)
+		m.transcript.SetActivity("", "")
+	}
 }
 
 func (m *chatModel) clearTransient() {
