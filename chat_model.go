@@ -773,20 +773,24 @@ func (m chatModel) View() string {
 // REPL it is the whole view (the transcript lives in the scrollback); in
 // alt-screen mode it is the frame pinned to the bottom.
 func (m chatModel) liveParts() []string {
-	parts, _ := m.livePartsIndexed()
+	parts, _, _ := m.livePartsIndexed()
 	return parts
 }
 
 // livePartsIndexed also reports which part is the status line (provider,
 // temperature, mode), because the mode badge is clickable in alt-screen mode
-// and its screen row has to be computed. It is -1 when no status line is drawn.
-func (m chatModel) livePartsIndexed() ([]string, int) {
+// and its screen row has to be computed, and which part is the input. Both are
+// -1 when not drawn.
+func (m chatModel) livePartsIndexed() ([]string, int, int) {
 	cur := m.currentOutputParts()
-	rest, statusIdx := m.bottomPartsIndexed()
+	rest, statusIdx, inputIdx := m.bottomPartsIndexed()
 	if statusIdx >= 0 {
 		statusIdx += len(cur)
 	}
-	return append(cur, rest...), statusIdx
+	if inputIdx >= 0 {
+		inputIdx += len(cur)
+	}
+	return append(cur, rest...), statusIdx, inputIdx
 }
 
 // currentOutputParts is the output still being produced: reasoning, the
@@ -835,10 +839,12 @@ func (m chatModel) currentOutputParts() []string {
 }
 
 // bottomPartsIndexed is what always stays pinned under the output: the
-// generating hint, the status rows and the input (or the open modal). It also
-// reports which part is the status line, or -1.
-func (m chatModel) bottomPartsIndexed() ([]string, int) {
-	statusIdx := -1
+// generating hint, its notices, the input (or the open modal) bracketed by its
+// two rules and, on the last row, the hook line, the token stats and the context
+// gauge. It also reports which part is the status line and which one is the
+// input (or modal), or -1.
+func (m chatModel) bottomPartsIndexed() ([]string, int, int) {
+	statusIdx, inputIdx := -1, -1
 	var parts []string
 
 	// The hint is only true while the input is the thing on screen: an open
@@ -848,51 +854,76 @@ func (m chatModel) bottomPartsIndexed() ([]string, int) {
 		// commands still run (see liveSlashCommand), everything else waits.
 		parts = append(parts, ui.DimStyle.Render("generating… /commands still run, ctrl+c to interrupt"))
 	}
-	copyLine := ""
 	if m.copyNotice != "" {
 		style := ui.DimStyle
 		if m.copyNoticeErr {
 			style = ui.DeleteStyle
 		}
-		copyLine = style.Render(m.copyNotice)
+		parts = append(parts, style.Render(m.copyNotice))
 	}
+	if m.notice != "" {
+		// The notice sits right above the input bar — just over the rule that
+		// carries the provider values — as close as possible to the command it
+		// reports, and goes away with its own timer.
+		parts = append(parts, m.notice)
+	}
+	// The upper rule of the input bar carries the provider values at its end,
+	// where it is interrupted: the row belongs to the input, not to the stats.
 	if m.statsProviderInfo != "" {
 		statusIdx = len(parts)
 		parts = append(parts, m.providerStatusLine())
-		// The gauge belongs to the provider row it sits under: when the catalog
-		// does not document the model's window, no row is added at all. The last
-		// copy confirmation rides beside it instead of claiming a row of its own.
-		if bar := ui.RenderContextBar(m.contextUsed, m.contextMax); bar != "" {
-			if copyLine != "" {
-				parts = append(parts, bar+" "+copyLine)
-				copyLine = ""
-			} else {
-				parts = append(parts, bar)
-			}
-		}
-	}
-	if m.statsTokenText != "" {
-		parts = append(parts, ui.InfoStyle.Render(m.statsTokenText))
-	}
-	if m.statsHookText != "" {
-		parts = append(parts, ui.HookStyle.Render(m.statsHookText))
-	}
-	if copyLine != "" {
-		parts = append(parts, copyLine)
-	}
-	if m.notice != "" {
-		// The notice sits right above the input, as close as possible to the
-		// command it reports, and goes away with its own timer.
-		parts = append(parts, m.notice)
 	}
 	// An open modal takes the place of the input: same frame, no nested
 	// program, so a confirmation or a menu never leaves the alt screen.
+	inputIdx = len(parts)
 	if m.modal != nil {
 		parts = append(parts, ui.ClampBlock(m.modal.View(), m.width))
 	} else {
 		parts = append(parts, m.inputView())
 	}
-	return parts, statusIdx
+	// The input bar is bracketed: the rule under it is never interrupted, and
+	// the last row carries the hook and the token stats on the left, with the
+	// context gauge pushed to the right edge. Each part is optional: the gauge
+	// disappears when the catalog does not document the window, the stats when
+	// no request has reported tokens yet.
+	parts = append(parts, ui.Rule(m.width))
+	if row := ui.JoinRow(m.bottomLeftText(), ui.RenderContextBar(m.contextUsed, m.contextMax), m.width); row != "" {
+		parts = append(parts, row)
+	}
+	return parts, statusIdx, inputIdx
+}
+
+// bottomLeftText is what the last row of the frame carries before the gauge: the
+// status-bar hook line and, to its right, the token stats of the last request.
+func (m chatModel) bottomLeftText() string {
+	var parts []string
+	if m.statsHookText != "" {
+		parts = append(parts, ui.HookStyle.Render(m.statsHookText))
+	}
+	if m.statsTokenText != "" {
+		parts = append(parts, ui.InfoStyle.Render(m.statsTokenText))
+	}
+	return strings.Join(parts, "  ")
+}
+
+// rowsBefore is how many rows the parts in front of idx occupy once joined.
+func rowsBefore(parts []string, idx int) int {
+	if idx <= 0 {
+		return 0
+	}
+	prefix := strings.Join(parts[:idx], "\n")
+	if prefix == "" {
+		return 0
+	}
+	return strings.Count(prefix, "\n") + 1
+}
+
+// blockRows is how many rows the parts occupy once joined.
+func blockRows(parts []string) int {
+	if len(parts) == 0 {
+		return 0
+	}
+	return strings.Count(strings.Join(parts, "\n"), "\n") + 1
 }
 
 // inputView draws the input bar, painting the drag selection over the rows it
@@ -997,18 +1028,26 @@ func (m chatModel) inputRowNear(y int) int {
 	return row
 }
 
-// providerStatusLine draws the provider/temperature/mode row. In alt-screen
-// mode the mode segment is split off and drawn as a button: clicking it flips
-// auto mode, and the highlight says so before the click.
+// providerStatusLine draws the upper rule of the input bar with the
+// provider/temperature/mode values at the end where the rule is interrupted. In
+// alt-screen mode the mode segment is split off and drawn as a button: clicking
+// it flips auto mode, and the highlight says so before the click.
 func (m chatModel) providerStatusLine() string {
 	if m.transcript == nil {
-		return ui.InfoStyle.Render(m.statsProviderInfo)
+		return ui.StatusRule(ui.InfoStyle.Render(m.statsProviderInfo), m.width)
 	}
 	prefix, mode, badge, ok := ui.SplitModeSegment(m.statsProviderInfo)
 	if !ok {
-		return ui.InfoStyle.Render(m.statsProviderInfo)
+		return ui.StatusRule(ui.InfoStyle.Render(m.statsProviderInfo), m.width)
 	}
-	return prefix + " " + ui.HoverButton(badge, ui.ModeSegment(mode), m.hover == hoverMode)
+	button := ui.HoverButton(badge, ui.ModeSegment(mode), m.hover == hoverMode)
+	label := prefix + " " + button
+	if ui.DisplayWidth(label) > m.width {
+		// A narrow terminal keeps the one part of the row that is a button: the
+		// rest would be cut into a fragment of a provider name.
+		label = button
+	}
+	return ui.StatusRule(label, m.width)
 }
 
 // altScreenView lays out the full-screen frame: the transcript on top, the live
@@ -1016,7 +1055,17 @@ func (m chatModel) providerStatusLine() string {
 // clamped to exactly the terminal height, so the renderer never has to scroll
 // the alt screen (which would shift the whole UI).
 func (m chatModel) altScreenView() string {
-	parts, statusIdx := m.bottomPartsIndexed()
+	parts, statusIdx, inputIdx := m.bottomPartsIndexed()
+	height := m.height
+	if height <= 0 {
+		height = 24
+	}
+	// The rows under the input (its lower rule and the gauge) are the first to
+	// go when the frame is too short for the whole live area: the input itself
+	// is the part that must stay on screen.
+	for len(parts) > inputIdx+1 && blockRows(parts) > height {
+		parts = parts[:len(parts)-1]
+	}
 	// The current output (reasoning, tools, streaming text) scrolls with the
 	// transcript instead of being glued to the input bar.
 	var tail []string
@@ -1032,25 +1081,27 @@ func (m chatModel) altScreenView() string {
 	// lands on the badge that is actually drawn.
 	statusInLive := -1
 	if statusIdx >= 0 {
-		statusInLive = 0
-		if prefix := strings.Join(parts[:statusIdx], "\n"); prefix != "" {
-			statusInLive = strings.Count(prefix, "\n") + 1
-		}
+		statusInLive = rowsBefore(parts, statusIdx)
 	}
 
-	// Like the status row, the input origin comes from the rows in this frame.
-	// It can become negative below when a long suggestion window is clipped.
+	// Like the status row, the input origin comes from the rows of this frame:
+	// the input is no longer the last part, its lower rule and the gauge hang
+	// below it. It can become negative below when a long suggestion window is
+	// clipped. The open modal takes the place of the input, so its origin is
+	// measured exactly the same way.
 	inputInLive, inputRows := -1, 0
-	if m.modal == nil && len(parts) > 0 {
-		inputView := strings.TrimRight(parts[len(parts)-1], "\n")
-		inputRows = strings.Count(inputView, "\n") + 1
-		inputInLive = len(liveRows) - inputRows
+	if inputIdx >= 0 {
+		inputRows = strings.Count(strings.TrimRight(parts[inputIdx], "\n"), "\n") + 1
+		inputInLive = rowsBefore(parts, inputIdx)
+	}
+	// Rows drawn under the input (its lower rule and the gauge hang below it):
+	// a hosted view's viewport must stop above them, or a press is matched
+	// against a row that belongs to no part of it.
+	belowRows := 0
+	if inputInLive >= 0 {
+		belowRows = len(liveRows) - inputInLive - inputRows
 	}
 
-	height := m.height
-	if height <= 0 {
-		height = 24
-	}
 	budget := height - len(liveRows)
 	indicator := ""
 	if budget > 3 && m.transcript.ScrolledUp() {
@@ -1088,7 +1139,7 @@ func (m chatModel) altScreenView() string {
 		statusRow = len(rows) - len(liveRows) + statusInLive
 	}
 	inputRow := -1
-	if inputInLive >= 0 {
+	if inputInLive >= 0 && m.modal == nil {
 		inputRow = len(rows) - len(liveRows) + inputInLive
 	}
 	// A live area taller than the screen (a long suggestion list) still has to
@@ -1106,7 +1157,8 @@ func (m chatModel) altScreenView() string {
 	// recomputation that could disagree with it.
 	m.recordHit(rows, hintRow, statusRow, inputRow, inputRows)
 	if m.modal != nil {
-		ui.SetMouseViewport(m.modal, height-ui.MouseViewHeight(m.modal), height)
+		bottom := height - belowRows
+		ui.SetMouseViewport(m.modal, bottom-ui.MouseViewHeight(m.modal), bottom)
 	}
 	return strings.Join(rows, "\n")
 }

@@ -18,10 +18,10 @@ func TestSplitModeSegmentReturnsTheLineWithoutTheBadge(t *testing.T) {
 	if mode != "manual" {
 		t.Fatalf("mode = %q, want manual", mode)
 	}
-	if badge != "[Mode: manual]" {
+	if badge != "[mode:manual]" {
 		t.Fatalf("badge = %q, want the plain badge text", badge)
 	}
-	if got, want := stripANSI(prefix), "[Provider: test (model)] [Temp: 0.70]"; got != want {
+	if got, want := stripANSI(prefix), "test (model) temp:0.70"; got != want {
 		t.Fatalf("prefix = %q, want %q", got, want)
 	}
 	if !strings.HasSuffix(stripANSI(line), badge) {
@@ -30,7 +30,7 @@ func TestSplitModeSegmentReturnsTheLineWithoutTheBadge(t *testing.T) {
 }
 
 func TestSplitModeSegmentRefusesOtherLines(t *testing.T) {
-	for _, line := range []string{"", "[Temp: 0.70]", "[Mode: ]"} {
+	for _, line := range []string{"", "temp:0.70", "[mode:]", "[mode: ]", "[mode:manual"} {
 		if _, _, _, ok := SplitModeSegment(line); ok {
 			t.Fatalf("%q has no usable mode segment", line)
 		}
@@ -42,10 +42,10 @@ func TestSplitModeSegmentRefusesOtherLines(t *testing.T) {
 func TestHoverButtonKeepsItsWidth(t *testing.T) {
 	idle := ModeSegment("manual")
 	want := lipgloss.Width(idle)
-	if got := lipgloss.Width(HoverButton("[Mode: manual]", idle, true)); got != want {
+	if got := lipgloss.Width(HoverButton("[mode:manual]", idle, true)); got != want {
 		t.Fatalf("the hovered button renders %d columns, want %d", got, want)
 	}
-	if got := HoverButton("[Mode: manual]", idle, false); got != idle {
+	if got := HoverButton("[mode:manual]", idle, false); got != idle {
 		t.Fatalf("an idle button must return the caller's rendering, got %q", got)
 	}
 }

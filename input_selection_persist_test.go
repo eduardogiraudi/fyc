@@ -29,6 +29,10 @@ func inputBuffer(t *testing.T, m chatModel) string {
 	for i, row := range rows {
 		out = append(out, strings.TrimRight(ansi.Cut(ansi.Strip(row), gutters[i], 400), " "))
 	}
+	for len(out) > 0 && out[len(out)-1] == "" {
+		// The bar always draws its empty second row; the buffer is the text.
+		out = out[:len(out)-1]
+	}
 	return strings.Join(out, "\n")
 }
 

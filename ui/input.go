@@ -504,6 +504,11 @@ func (m inputModel) suggestionMouseTarget(y int) (index int, item, inside bool) 
 		wrapped, _, _ := wrapLine(line, m.col, availableWidth, r == m.row)
 		promptRows += len(wrapped)
 	}
+	if promptRows < minInputRows {
+		// The bar keeps its empty second row (see viewRows): the window starts
+		// below it, not right after the text.
+		promptRows = minInputRows
+	}
 
 	firstItem := promptRows + 1 // prompt rows, then the window header
 	end := min(m.suggOffset+maxVisibleSuggestions, len(m.suggestions))
@@ -961,13 +966,13 @@ func detectGitBranch() string {
 
 func (m inputModel) promptPrefix() string {
 	if m.gitBranch != "" {
-		return fmt.Sprintf("(%s) ❯ ", m.gitBranch)
+		return fmt.Sprintf("(%s) > ", m.gitBranch)
 	}
-	return "❯ "
+	return "> "
 }
 
 func RenderSubmittedPrompt(input string) string {
-	prefix := "❯ "
+	prefix := "> "
 	promptWidth := len([]rune(prefix))
 	lines := strings.Split(strings.TrimRight(input, "\n"), "\n")
 	if len(lines) == 0 {
@@ -1002,6 +1007,10 @@ func (m inputModel) View() string {
 // the padding that keeps wrapped lines aligned under it. A drag selection copies
 // the text, so it must skip them (see rowsSelection).
 func (m inputModel) ViewRows() ([]string, []int) { return m.viewRows() }
+
+// minInputRows is how many rows the prompt bar draws at rest: the text rows and,
+// when the text fits on fewer, their empty continuation rows.
+const minInputRows = 2
 
 // viewRows draws the input bar row by row and reports the prompt gutter of every
 // row: the prompt prefix on the first row, its width in spaces on the wrapped
@@ -1065,6 +1074,13 @@ func (m inputModel) viewRows() (rows []string, gutters []int) {
 			rows = append(rows, b.String())
 			gutters = append(gutters, promptWidth)
 		}
+	}
+
+	// The bar keeps a second row whatever the text: the frame then never jumps
+	// when a line wraps, and the prompt looks the same whether it does or not.
+	for len(rows) < minInputRows {
+		rows = append(rows, strings.Repeat(" ", promptWidth))
+		gutters = append(gutters, promptWidth)
 	}
 
 	// Show suggestions in a compact, aligned block.

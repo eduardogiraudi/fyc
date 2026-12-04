@@ -14,20 +14,21 @@ import (
 	"fyc/ui"
 )
 
-// tempSegment returns the rendered temperature segment of a status line, or ""
+// tempSegment returns the temperature value a status line advertises, or ""
 // when the line carries none. Styles are stripped first: the label sits inside
-// its own style, so the styled line has no contiguous "[Temp: 0.70]".
+// its own style, so the styled line has no contiguous "temp:0.70".
 func tempSegment(line string) string {
 	plain := ansi.Strip(line)
-	idx := strings.Index(plain, "[Temp:")
+	const marker = "temp:"
+	idx := strings.Index(plain, marker)
 	if idx < 0 {
 		return ""
 	}
-	end := strings.Index(plain[idx:], "]")
-	if end < 0 {
-		return ""
+	rest := plain[idx+len(marker):]
+	if end := strings.IndexByte(rest, ' '); end >= 0 {
+		rest = rest[:end]
 	}
-	return plain[idx : idx+end+1]
+	return rest
 }
 
 func temperatureConfigLoader(t *testing.T) func(config.Config) {
@@ -170,7 +171,7 @@ func TestSlashTemperatureSavesPreferenceAndWarns(t *testing.T) {
 			if warned := strings.Contains(sink.text(), warning); warned != (model == "no-temp") {
 				t.Fatalf("unexpected warning: %s", sink.text())
 			}
-			if advertised := tempSegment(sink.providerInfo) == "[Temp: 0.80]"; advertised != (model == "with-temp") {
+			if advertised := tempSegment(sink.providerInfo) == "0.80"; advertised != (model == "with-temp") {
 				t.Fatalf("status bar not refreshed: %q", sink.providerInfo)
 			}
 			var saved config.Config
@@ -215,7 +216,7 @@ func TestTemperatureStatusRefreshAfterModelAndReasoningChanges(t *testing.T) {
 	load(temperatureConfig(config.ProviderOpenAICompatible, "with-temp", "default"))
 	updated, _ := m.Update(generationDoneMsg{})
 	m = updated.(chatModel)
-	if tempSegment(m.statsProviderInfo) != "[Temp: 0.70]" {
+	if tempSegment(m.statsProviderInfo) != "0.70" {
 		t.Fatalf("model switch left stale status: %q", m.statsProviderInfo)
 	}
 	load(temperatureConfig(config.ProviderAnthropic, "claude-sonnet-4-6", "effort"))
@@ -227,12 +228,12 @@ func TestTemperatureStatusRefreshAfterModelAndReasoningChanges(t *testing.T) {
 	config.SetReasoning(config.ReasoningConfig{Mode: "off"})
 	updated, _ = m.Update(generationDoneMsg{})
 	m = updated.(chatModel)
-	if tempSegment(m.statsProviderInfo) != "[Temp: 0.70]" {
+	if tempSegment(m.statsProviderInfo) != "0.70" {
 		t.Fatalf("thinking off left stale status: %q", m.statsProviderInfo)
 	}
 	sink := &temperatureSink{recordSink: &recordSink{}}
 	toggleAutoMode(sink)
-	if tempSegment(sink.providerInfo) != "[Temp: 0.70]" {
+	if tempSegment(sink.providerInfo) != "0.70" {
 		t.Fatalf("auto toggle lost temperature: %q", sink.providerInfo)
 	}
 	config.SetReasoning(config.ReasoningConfig{Mode: "effort", Effort: "high"})

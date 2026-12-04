@@ -60,7 +60,7 @@ func TestAltScreenLongPromptIsCompleteAndReflows(t *testing.T) {
 				got := ansi.Strip(strings.Join(promptRows, ""))
 				// The live prompt carries its rule under it (one block, so the
 				// transcript cannot separate them); the replayed one does not.
-				want := "❯ " + input
+				want := "> " + input
 				if !replay {
 					if !strings.HasPrefix(got, want) || strings.Trim(got[len(want):], "─") != "" {
 						t.Fatalf("width %d: prompt lost content: %q", width, got)
@@ -162,7 +162,7 @@ func TestSessionStartupSeedKeepsLongPrompt(t *testing.T) {
 	m := newChatModel(nil, nil, nil, nil)
 	m.width = 30
 	m.enableAltScreen(seed)
-	if got := ansi.Strip(strings.Join(m.transcript.lines, "")); got != "❯ "+input {
+	if got := ansi.Strip(strings.Join(m.transcript.lines, "")); got != "> "+input {
 		t.Fatalf("startup replay truncated prompt: %q", got)
 	}
 }

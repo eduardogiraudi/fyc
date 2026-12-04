@@ -8,7 +8,7 @@ import (
 func TestRenderProviderInfoTemperatureLabel(t *testing.T) {
 	for _, temperature := range []string{"0.00", "0.80"} {
 		line := stripANSI(RenderProviderInfo("test (model)", temperature, "manual"))
-		for _, want := range []string{"[Provider: test (model)]", "[Temp: " + temperature + "]", "[Mode: manual]"} {
+		for _, want := range []string{"test (model)", "temp:" + temperature, "[mode:manual]"} {
 			if !strings.Contains(line, want) {
 				t.Fatalf("missing %q in %q", want, line)
 			}
@@ -23,7 +23,7 @@ func TestRenderProviderInfoWithoutTemperature(t *testing.T) {
 	if strings.Contains(line, "Temp:") {
 		t.Fatalf("omitted temperature still drawn: %q", line)
 	}
-	if want := "[Provider: test (model)] [Mode: manual]"; line != want {
+	if want := "test (model) [mode:manual]"; line != want {
 		t.Fatalf("line = %q, want %q", line, want)
 	}
 	if _, mode, _, ok := SplitModeSegment(RenderProviderInfo("test (model)", "", "manual")); !ok || mode != "manual" {

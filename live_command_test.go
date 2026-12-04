@@ -61,10 +61,11 @@ func TestLiveCommandRunsBesideTheGeneration(t *testing.T) {
 	if strings.Index(strings.Join(strings.Split(m.View(), "\n"), "\n"), "earlier output") < 0 {
 		t.Fatal("the transcript moved away")
 	}
-	// The notice sticks to the input bar: the row right above it.
+	// The notice sticks to the input bar: right above the rule that carries the
+	// provider values.
 	rows := strings.Split(m.View(), "\n")
-	if m.hit.inputRow < 1 || !strings.Contains(rows[m.hit.inputRow-1], "Auto mode enabled") {
-		t.Fatalf("the notice is not right above the input:\n%s", m.View())
+	if m.hit.inputRow < 2 || !strings.Contains(rows[m.hit.inputRow-2], "Auto mode enabled") {
+		t.Fatalf("the notice is not right above the input bar:\n%s", m.View())
 	}
 
 	// The notice clears itself, and only its own timer can clear it.
@@ -166,7 +167,7 @@ func TestInputBarIsSelectable(t *testing.T) {
 	if !m.hit.inputOK || row < 0 {
 		t.Fatalf("the input is not where the frame says it is (row %d, ok %v)", row, m.hit.inputOK)
 	}
-	// The typed text starts after the prompt gutter (the "❯ " and, inside a
+	// The typed text starts after the prompt gutter (the "> " and, inside a
 	// checkout, the branch it shows), so that column is the first typed rune.
 	gutter := inputGutter(t, m)
 	next, _ = m.Update(press(gutter, row))

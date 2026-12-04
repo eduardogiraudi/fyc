@@ -188,7 +188,7 @@ func (m inputModel) historySearchView() string {
 	width := max(1, m.width)
 	matches := m.historySearchMatches()
 	var b strings.Builder
-	prefix := ansi.Truncate("Search history ❯ ", max(0, width-2), "")
+	prefix := ansi.Truncate("Search history > ", max(0, width-2), "")
 	budget := max(0, width-ansi.StringWidth(prefix)-1)
 	before := string(m.searchQuery[:m.searchCol])
 	before = ansi.Cut(before, max(0, ansi.StringWidth(before)-budget), ansi.StringWidth(before))

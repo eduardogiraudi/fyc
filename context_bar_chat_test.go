@@ -9,8 +9,8 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// The gauge is a row of its own, right under the provider line it describes,
-// and it disappears (leaving no blank row behind) when the catalog does not
+// The gauge hangs under the rule that closes the input bar, pushed to the right
+// edge, and it disappears (taking its row with it) when the catalog does not
 // document the model's context window.
 func TestContextGaugeUnderProviderLine(t *testing.T) {
 	m := newChatModel(nil, nil, nil, nil)
@@ -18,24 +18,36 @@ func TestContextGaugeUnderProviderLine(t *testing.T) {
 	m.enableAltScreen(nil)
 	m.contextUsed, m.contextMax = 64000, 128000
 
-	parts, statusIdx := m.bottomPartsIndexed()
-	if statusIdx < 0 || statusIdx+1 >= len(parts) {
-		t.Fatalf("no row under the provider line (status %d of %d)", statusIdx, len(parts))
+	parts, statusIdx, inputIdx := m.bottomPartsIndexed()
+	if statusIdx < 0 || inputIdx != statusIdx+1 {
+		t.Fatalf("no provider rule above the input (status %d, input %d of %d)", statusIdx, inputIdx, len(parts))
 	}
-	if !strings.Contains(ansi.Strip(parts[statusIdx]), "[Provider:") {
-		t.Fatalf("status row is not the provider line: %q", ansi.Strip(parts[statusIdx]))
+	if info := ansi.Strip(parts[statusIdx]); !strings.Contains(info, "mode:") {
+		t.Fatalf("status row carries no provider values: %q", info)
 	}
-	bar := ansi.Strip(parts[statusIdx+1])
-	for _, want := range []string{"[ctx ", "50%", "64k/128k"} {
+	// The lower rule is the input bar's, and it is not interrupted.
+	if row := ansi.Strip(parts[inputIdx+1]); strings.Trim(row, "─") != "" {
+		t.Fatalf("lower rule is not a full rule: %q", row)
+	}
+	bar := ansi.Strip(parts[inputIdx+2])
+	for _, want := range []string{"50%", "64k/128k"} {
 		if !strings.Contains(bar, want) {
 			t.Fatalf("gauge row %q is missing %q", bar, want)
 		}
 	}
+	for _, unwanted := range []string{"ctx", "tokens"} {
+		if strings.Contains(bar, unwanted) {
+			t.Fatalf("gauge row %q still says %q", bar, unwanted)
+		}
+	}
+	if !strings.HasSuffix(bar, "64k/128k") {
+		t.Fatalf("gauge is not pushed to the right edge: %q", bar)
+	}
 
 	m.contextMax = 0
-	parts, _ = m.bottomPartsIndexed()
-	if strings.Contains(ansi.Strip(strings.Join(parts, "\n")), "[ctx ") {
-		t.Fatal("a model with no documented window must not draw a gauge")
+	parts, _, inputIdx = m.bottomPartsIndexed()
+	if len(parts) != inputIdx+2 {
+		t.Fatalf("a model with no documented window must not draw a gauge: %q", ansi.Strip(strings.Join(parts, "\n")))
 	}
 }
 

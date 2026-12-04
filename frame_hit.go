@@ -80,14 +80,14 @@ func (m chatModel) recordHit(frame []string, hintRow, statusRow, inputRow, input
 	if !ok {
 		return
 	}
-	// Only what sits between the brackets is clickable: the badge is drawn as
-	// "[Mode: x]" and the brackets are decoration, not part of the button.
+	// The segment is drawn as "mode:x" at the end of the rule: the whole label
+	// is the button, and it must fit the row or nothing would be clickable.
 	badgeWidth := ansi.StringWidth(badge)
-	if badgeWidth <= 2 {
+	if badgeWidth <= 0 || badgeWidth > ansi.StringWidth(ansi.Strip(frame[row])) {
 		return
 	}
 	m.hit.modeRow = row
-	m.hit.modeWidth = badgeWidth - 2
-	m.hit.modeCol = ansi.StringWidth(ansi.Strip(frame[row])) - badgeWidth + 1
+	m.hit.modeWidth = badgeWidth
+	m.hit.modeCol = ansi.StringWidth(ansi.Strip(frame[row])) - badgeWidth
 	m.hit.modeOK = true
 }

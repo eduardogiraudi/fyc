@@ -64,8 +64,8 @@ func motion(x, y int) tea.MouseMsg {
 	return tea.MouseMsg{Button: tea.MouseButtonNone, Action: tea.MouseActionMotion, X: x, Y: y}
 }
 
-// The [Mode: …] badge is a button: clicking it flips auto mode exactly like
-// ctrl+o, without starting a text selection.
+// The mode:auto/manual segment is a button: clicking it flips auto mode exactly
+// like ctrl+o, without starting a text selection.
 func TestModeBadgeClickTogglesAutoMode(t *testing.T) {
 	previous := config.Get().NoAsk
 	t.Cleanup(func() { config.SetNoAsk(previous) })
@@ -76,7 +76,7 @@ func TestModeBadgeClickTogglesAutoMode(t *testing.T) {
 		t.Fatalf("the mode badge is not clickable:\n%s", m.View())
 	}
 	rows := strings.Split(m.View(), "\n")
-	if row := rows[m.hit.modeRow]; !strings.Contains(row, "[Mode: manual]") {
+	if row := rows[m.hit.modeRow]; !strings.Contains(row, "[mode:manual]") {
 		t.Fatalf("row %d is not the status line: %q", m.hit.modeRow, row)
 	}
 
@@ -94,7 +94,7 @@ func TestModeBadgeClickTogglesAutoMode(t *testing.T) {
 	if !config.Get().NoAsk {
 		t.Fatal("the click did not enable auto mode")
 	}
-	if view := m.View(); !strings.Contains(view, "[Mode: auto]") {
+	if view := m.View(); !strings.Contains(view, "[mode:auto]") {
 		t.Fatalf("the status line still shows the old mode:\n%s", view)
 	}
 }
@@ -168,26 +168,23 @@ func TestHoverHighlightsTheScrollHint(t *testing.T) {
 	}
 }
 
-// The brackets of the badge are decoration: only what sits between them is the
-// button, so a click on "[" or "]" must not toggle auto mode.
-func TestModeBadgeIsClickableOnlyInsideTheBrackets(t *testing.T) {
+// The button is exactly the mode label at the end of the rule: the rule itself
+// is decoration, so a click on it must not toggle auto mode.
+func TestModeSegmentIsTheOnlyClickablePartOfTheRule(t *testing.T) {
 	previous := config.Get().NoAsk
 	t.Cleanup(func() { config.SetNoAsk(previous) })
 	config.SetNoAsk(false)
 
 	m := clickableModel(t, 16)
-	row := strings.Split(m.View(), "\n")[m.hit.modeRow]
-	if got := ansi.Cut(ansi.Strip(row), m.hit.modeCol-1, m.hit.modeCol); got != "[" {
-		t.Fatalf("the hit area does not start after the bracket, found %q in %q", got, row)
-	}
-	if got := ansi.Cut(ansi.Strip(row), m.hit.modeCol+m.hit.modeWidth, m.hit.modeCol+m.hit.modeWidth+1); got != "]" {
-		t.Fatalf("the hit area does not end before the bracket, found %q in %q", got, row)
+	row := ansi.Strip(strings.Split(m.View(), "\n")[m.hit.modeRow])
+	if got := ansi.Cut(row, m.hit.modeCol, m.hit.modeCol+m.hit.modeWidth); got != "[mode:manual]" {
+		t.Fatalf("the hit area is not the mode label, found %q in %q", got, row)
 	}
 	if m.hitAt(m.hit.modeCol-1, m.hit.modeRow) != hoverNone {
-		t.Fatal("the opening bracket is clickable")
+		t.Fatal("the rule in front of the mode label is clickable")
 	}
-	if m.hitAt(m.hit.modeCol+m.hit.modeWidth, m.hit.modeRow) != hoverNone {
-		t.Fatal("the closing bracket is clickable")
+	if got := ansi.Cut(row, m.hit.modeCol+m.hit.modeWidth, m.hit.modeCol+m.hit.modeWidth+1); got != "" {
+		t.Fatalf("the hit area does not end the row: %q", row)
 	}
 	if m.hitAt(m.hit.modeCol, m.hit.modeRow) != hoverMode {
 		t.Fatal("the badge text is not clickable")
@@ -283,7 +280,7 @@ func TestSlashSuggestionMouseClickUsesDrawnRows(t *testing.T) {
 
 			// The second click has the same meaning as Enter on the exact command.
 			m.View()
-			next, cmd = m.Update(press(2, m.hit.inputRow+2))
+			next, cmd = m.Update(press(2, m.hit.inputRow+3))
 			m = next.(chatModel)
 			if cmd == nil {
 				t.Fatal("the second click did not submit the completed command")

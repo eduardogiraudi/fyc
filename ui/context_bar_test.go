@@ -21,7 +21,7 @@ func TestRenderContextBarNeedsAWindowAndSomeUsage(t *testing.T) {
 
 func TestRenderContextBarFill(t *testing.T) {
 	line := stripANSI(RenderContextBar(64000, 128000))
-	for _, want := range []string{"[ctx ", "]", "50%", "64k/128k tokens"} {
+	for _, want := range []string{"50%", "64k/128k"} {
 		if !strings.Contains(line, want) {
 			t.Fatalf("missing %q in %q", want, line)
 		}

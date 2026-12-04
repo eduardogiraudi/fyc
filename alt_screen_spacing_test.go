@@ -64,10 +64,10 @@ func TestTranscriptSeparatesTheSubmittedPrompt(t *testing.T) {
 	tr := &transcriptState{}
 	tr.Resize(60)
 	tr.AppendRendered(textBlock("risposta precedente"), 60)
-	tr.AppendMessage(textBlock("❯ ciao"), 60)
+	tr.AppendMessage(textBlock("> ciao"), 60)
 	tr.AppendRendered(textBlock("nuova risposta"), 60)
 
-	want := []string{"risposta precedente", "", "❯ ciao", "", "nuova risposta"}
+	want := []string{"risposta precedente", "", "> ciao", "", "nuova risposta"}
 	if got := strings.Join(tr.lines, "|"); got != strings.Join(want, "|") {
 		t.Fatalf("transcript = %q, want %q", tr.lines, want)
 	}
@@ -82,7 +82,7 @@ func TestTranscriptPromptAfterAFoldIsSpacedOnce(t *testing.T) {
 	tr := &transcriptState{}
 	tr.Resize(60)
 	tr.AppendTool(ui.NewToolOutput("read file a.go", "one", ""))
-	tr.AppendMessage(textBlock("❯ ciao"), 60)
+	tr.AppendMessage(textBlock("> ciao"), 60)
 
 	if tr.lines[0] == "" {
 		t.Fatalf("the fold starts the transcript with an empty row: %q", tr.lines)
@@ -92,7 +92,7 @@ func TestTranscriptPromptAfterAFoldIsSpacedOnce(t *testing.T) {
 			t.Fatalf("two empty rows in a row: %q", tr.lines)
 		}
 	}
-	if tr.lines[len(tr.lines)-2] != "" || tr.lines[len(tr.lines)-1] != "❯ ciao" {
+	if tr.lines[len(tr.lines)-2] != "" || tr.lines[len(tr.lines)-1] != "> ciao" {
 		t.Fatalf("the prompt is not spaced from the fold: %q", tr.lines)
 	}
 }
@@ -108,7 +108,7 @@ func TestChatModelSpacesTheSubmittedPrompt(t *testing.T) {
 
 	next, _ := m.Update(ui.InputSubmitMsg{Value: "ciao"})
 	m = next.(chatModel)
-	prompt := rowOfRows(m.transcript.lines, "❯ ciao")
+	prompt := rowOfRows(m.transcript.lines, "> ciao")
 	if prompt < 1 || m.transcript.lines[prompt-1] != "" {
 		t.Fatalf("the prompt is not spaced from what came before: %q", m.transcript.lines)
 	}
@@ -144,9 +144,9 @@ func TestChatModelKeepsTheCursorBlinking(t *testing.T) {
 func TestTranscriptSpacesTheTail(t *testing.T) {
 	tr := &transcriptState{}
 	tr.Resize(40)
-	tr.AppendMessage(textBlock("❯ ciao"), 40)
+	tr.AppendMessage(textBlock("> ciao"), 40)
 	tr.View(10)
-	if got, want := tr.ViewWithTail(10, []string{"sto scrivendo"}), "❯ ciao\n\nsto scrivendo"; got != want {
+	if got, want := tr.ViewWithTail(10, []string{"sto scrivendo"}), "> ciao\n\nsto scrivendo"; got != want {
 		t.Fatalf("tail = %q, want %q", got, want)
 	}
 	// Plain text carries no gap: the live output follows it directly.

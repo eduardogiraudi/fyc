@@ -142,10 +142,10 @@ func CountLines(s string, termWidth int) int {
 
 // contextBarCells is the width of the gauge; the row also carries the
 // percentage and the two figures, so it stays well inside a narrow terminal.
-const contextBarCells = 16
+const contextBarCells = 8
 
-// RenderContextBar draws the context-window gauge that sits under the provider
-// line: how much of the model's prompt window the next request would occupy.
+// RenderContextBar draws the context-window gauge that sits under the input
+// bar: how much of the model's prompt window the next request would occupy.
 // It returns "" when the window is unknown (max <= 0), because a bar without a
 // maximum would be a lie, and when nothing is used yet.
 func RenderContextBar(used, max int) string {
@@ -169,11 +169,80 @@ func RenderContextBar(used, max int) string {
 	}
 	bar := fill.Render(strings.Repeat("█", filled)) +
 		GrayStyle.Render(strings.Repeat("░", contextBarCells-filled))
-	return fmt.Sprintf("%s%s%s %s %s",
-		InfoStyle.Render("[ctx "), bar, InfoStyle.Render("]"),
+	return fmt.Sprintf("%s %s %s",
+		bar,
 		fill.Render(fmt.Sprintf("%d%%", int(math.Round(ratio*100)))),
-		InfoStyle.Render(formatTokenCount(used)+"/"+formatTokenCount(max)+" tokens"),
+		InfoStyle.Render(formatTokenCount(used)+"/"+formatTokenCount(max)),
 	)
+}
+
+// ruleRune draws the rules that bracket the input bar.
+const ruleRune = "─"
+
+// Rule draws a horizontal rule filling width cells.
+func Rule(width int) string {
+	if width <= 0 {
+		return ""
+	}
+	return SeparatorStyle.Render(strings.Repeat(ruleRune, width))
+}
+
+// JoinRow puts left and right on one width-cells row, right pushed to the edge
+// and left cut with an ellipsis when the two do not fit: the figure at the edge
+// is the one the user reads first.
+func JoinRow(left, right string, width int) string {
+	switch {
+	case left == "" && right == "":
+		return ""
+	case right == "":
+		return left
+	case left == "":
+		return RightAlign(right, width)
+	}
+	if width > 0 {
+		if room := width - DisplayWidth(right) - 1; DisplayWidth(left) > room {
+			if room < 1 {
+				return RightAlign(right, width)
+			}
+			left = clampLine(left, room)
+		}
+	}
+	pad := 1
+	if width > 0 {
+		pad = max(1, width-DisplayWidth(left)-DisplayWidth(right))
+	}
+	return left + strings.Repeat(" ", pad) + right
+}
+
+// RightAlign pushes line to the right edge of a width-cells row.
+func RightAlign(line string, width int) string {
+	if width <= 0 {
+		return line
+	}
+	pad := width - DisplayWidth(line)
+	if pad <= 0 {
+		return line
+	}
+	return strings.Repeat(" ", pad) + line
+}
+
+// StatusRule right-aligns label at the end of a rule filling width, so the rule
+// is interrupted exactly where the values begin.
+func StatusRule(label string, width int) string {
+	if width <= 0 {
+		return label
+	}
+	cells := width - DisplayWidth(label) - 1
+	if cells < 0 {
+		// The values are wider than the row: the mode segment at the end is the
+		// part worth keeping, so the head is cut instead of overflowing.
+		total := DisplayWidth(label)
+		return ansi.Cut(label, total-width, total)
+	}
+	if cells == 0 {
+		return " " + label
+	}
+	return SeparatorStyle.Render(strings.Repeat(ruleRune, cells)) + " " + label
 }
 
 // formatTokenCount shortens a token figure for the status rows: 812, 53.7k,
@@ -194,38 +263,39 @@ func formatTokenCount(n int) string {
 	return s + unit
 }
 
-// RenderProviderInfo returns a formatted string showing current provider, model
-// and mode (auto/manual). An empty temperature means no temperature is sent at
-// all, so the segment is left out instead of being advertised.
+// RenderProviderInfo returns the status values drawn at the right end of the
+// input bar's upper rule: provider [type] (model), the temperature and the
+// auto/manual mode. An empty temperature means no temperature is sent at all,
+// so the segment is left out instead of being advertised.
 func RenderProviderInfo(providerInfo, temperature, mode string) string {
-	parts := []string{InfoStyle.Render("[Provider: ") + TitleStyle.Render(providerInfo) + InfoStyle.Render("]")}
+	parts := []string{InfoStyle.Render(providerInfo)}
 	if temperature != "" {
-		parts = append(parts, InfoStyle.Render("[Temp: ")+TitleStyle.Render(temperature)+InfoStyle.Render("]"))
+		parts = append(parts, DimStyle.Render("temp:")+InfoStyle.Render(temperature))
 	}
 	parts = append(parts, ModeSegment(mode))
 	return strings.Join(parts, " ")
 }
 
-// ModeSegment renders the trailing "[Mode: x]" part of RenderProviderInfo. The
+// ModeSegment renders the trailing "[mode:x]" part of RenderProviderInfo. The
 // alt-screen chat draws it on its own: in that mode it is a button.
 func ModeSegment(mode string) string {
-	return InfoStyle.Render("[Mode: ") + TitleStyle.Render(mode) + InfoStyle.Render("]")
+	return InfoStyle.Render("[mode:") + TitleStyle.Render(mode) + InfoStyle.Render("]")
 }
 
-// SplitModeSegment separates the mode badge from a status line built by
+// SplitModeSegment separates the mode segment from a status line built by
 // RenderProviderInfo: prefix is everything in front of it, mode the bare label
-// and badge the badge text without styling (a hover repaints it on its own).
+// and badge the segment without styling (a hover repaints it on its own).
 // Splitting by display columns keeps the prefix byte-exact even when a provider
 // name contains wide runes.
 func SplitModeSegment(line string) (prefix, mode, badge string, ok bool) {
-	const marker = "[Mode: "
+	const marker = "[mode:"
 	plain := ansi.Strip(line)
-	idx := strings.Index(plain, marker)
+	idx := strings.LastIndex(plain, marker)
 	if idx < 0 || !strings.HasSuffix(plain, "]") {
 		return line, "", "", false
 	}
 	mode = plain[idx+len(marker) : len(plain)-1]
-	if mode == "" {
+	if mode == "" || strings.ContainsAny(mode, " \t") {
 		return line, "", "", false
 	}
 	badge = plain[idx:]

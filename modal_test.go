@@ -126,8 +126,8 @@ func TestModalAnswersThroughReplyChannel(t *testing.T) {
 	if m.modal != nil {
 		t.Fatal("the modal is still open after answering")
 	}
-	if rows := strings.Split(m.View(), "\n"); !strings.Contains(rows[len(rows)-1], "❯") {
-		t.Fatalf("the input did not come back: %q", rows[len(rows)-1])
+	if rows := strings.Split(m.View(), "\n"); inputRowOf(t, m, rows) < 0 {
+		t.Fatal("the input did not come back")
 	}
 }
 

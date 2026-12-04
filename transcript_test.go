@@ -11,6 +11,24 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
+// inputRowOf checks that the frame draws the input bar and returns its first
+// row: it starts with the prompt and is closed by the full-width rule under its
+// last row (see frameHit.inputRow/inputRows).
+func inputRowOf(t *testing.T, m chatModel, rows []string) int {
+	t.Helper()
+	if m.hit == nil || !m.hit.inputOK || m.hit.inputRow < 0 || m.hit.inputRows < 1 {
+		t.Fatalf("the frame draws no input bar:\n%s", strings.Join(rows, "\n"))
+	}
+	if row := rows[m.hit.inputRow]; !strings.HasPrefix(ansi.Strip(row), "> ") {
+		t.Fatalf("the first row of the input bar carries no prompt: %q", row)
+	}
+	last := m.hit.inputRow + m.hit.inputRows
+	if last >= len(rows) || strings.Trim(ansi.Strip(rows[last]), "─") != "" {
+		t.Fatalf("the input bar is not closed by a rule: %q", rows)
+	}
+	return m.hit.inputRow
+}
+
 func TestTranscriptFollowsTheTail(t *testing.T) {
 	tr := &transcriptState{}
 	for _, row := range []string{"a", "b", "c", "d"} {
@@ -110,9 +128,7 @@ func TestAltScreenViewFillsTheFrame(t *testing.T) {
 	if !strings.Contains(view, "line-39") {
 		t.Fatal("the live output is not on screen")
 	}
-	if !strings.Contains(rows[len(rows)-1], "❯") {
-		t.Fatalf("the input is not the last row: %q", rows[len(rows)-1])
-	}
+	inputRowOf(t, m, rows)
 }
 
 // Scrolling up in the full-screen frame must show older rows and keep the input
@@ -138,9 +154,7 @@ func TestAltScreenViewScrollsTheTranscript(t *testing.T) {
 	if strings.Contains(view, "line-29") {
 		t.Fatalf("scrolled frame still shows the live output:\n%s", view)
 	}
-	if !strings.Contains(rows[len(rows)-1], "❯") {
-		t.Fatalf("the input is not the last row: %q", rows[len(rows)-1])
-	}
+	inputRowOf(t, m, rows)
 	if !strings.Contains(view, "rows below") {
 		t.Fatalf("no scroll hint while scrolled up:\n%s", view)
 	}
@@ -182,9 +196,7 @@ func TestAltScreenKeepsCompletedOutputAboveTheInput(t *testing.T) {
 	if !strings.Contains(joined, "hello there") || !strings.Contains(joined, "boom") {
 		t.Fatalf("the turn is missing from the transcript:\n%s", joined)
 	}
-	if !strings.Contains(rows[len(rows)-1], "❯") {
-		t.Fatalf("the input is not the last row: %q", rows[len(rows)-1])
-	}
+	inputRowOf(t, m, rows)
 }
 
 // The wheel belongs to the transcript in alt-screen mode: it must not walk the

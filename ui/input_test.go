@@ -159,6 +159,8 @@ func TestSuggestionWindowScrollsAndWraps(t *testing.T) {
 	}
 }
 
+// suggestionMouse takes a row of the input View: the bar always draws its text
+// rows first (the second one is empty at rest) and the window header follows.
 func suggestionMouse(button tea.MouseButton, y int) tea.MouseMsg {
 	return tea.MouseMsg{Button: button, Action: tea.MouseActionPress, X: 2, Y: y}
 }
@@ -166,7 +168,7 @@ func suggestionMouse(button tea.MouseButton, y int) tea.MouseMsg {
 func TestSuggestionMouseWheelScrollsWindow(t *testing.T) {
 	m, suggestions := suggestionWindowFixture()
 	for i := 0; i < 4; i++ {
-		updated, cmd, handled := m.UpdateMouse(suggestionMouse(tea.MouseButtonWheelDown, 2))
+		updated, cmd, handled := m.UpdateMouse(suggestionMouse(tea.MouseButtonWheelDown, 3))
 		if !handled || cmd != nil {
 			t.Fatal("wheel over the suggestion window was not handled")
 		}
@@ -177,7 +179,7 @@ func TestSuggestionMouseWheelScrollsWindow(t *testing.T) {
 	}
 	assertSuggestionWindow(t, m, suggestions, 1)
 
-	updated, _, handled := m.UpdateMouse(suggestionMouse(tea.MouseButtonWheelUp, 2))
+	updated, _, handled := m.UpdateMouse(suggestionMouse(tea.MouseButtonWheelUp, 3))
 	if !handled || updated.suggSelected != 3 {
 		t.Fatalf("wheel up selection = %d, handled=%v; want 3/true", updated.suggSelected, handled)
 	}
@@ -197,14 +199,14 @@ func TestSuggestionMouseClickMatchesEnter(t *testing.T) {
 
 	// The bottom visible row is /command-5 after scrolling. Like the first
 	// Enter, the click accepts it without submitting an incomplete command.
-	updated, cmd, handled := m.UpdateMouse(suggestionMouse(tea.MouseButtonLeft, 5))
+	updated, cmd, handled := m.UpdateMouse(suggestionMouse(tea.MouseButtonLeft, 6))
 	m = updated
 	if !handled || cmd != nil || m.firstLine() != "/command-5" || m.submitted {
 		t.Fatalf("click accepted %q, submitted=%v, handled=%v", m.firstLine(), m.submitted, handled)
 	}
 
 	// With the exact command in the input, another click is the second Enter.
-	updated, cmd, handled = m.UpdateMouse(suggestionMouse(tea.MouseButtonLeft, 2))
+	updated, cmd, handled = m.UpdateMouse(suggestionMouse(tea.MouseButtonLeft, 3))
 	m = updated
 	if !handled || cmd == nil || !m.submitted || m.Value() != "/command-5" {
 		t.Fatal("clicking the completed command did not submit it")
@@ -216,7 +218,7 @@ func TestSuggestionMouseClickMatchesEnter(t *testing.T) {
 
 func TestSuggestionMouseConsumesWindowDecorations(t *testing.T) {
 	m, _ := suggestionWindowFixture()
-	updated, cmd, handled := m.UpdateMouse(suggestionMouse(tea.MouseButtonLeft, 1))
+	updated, cmd, handled := m.UpdateMouse(suggestionMouse(tea.MouseButtonLeft, 2))
 	if !handled || cmd != nil || updated.firstLine() != "/" || updated.suggSelected != 0 {
 		t.Fatal("clicking the suggestion header changed the input")
 	}

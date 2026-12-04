@@ -35,7 +35,7 @@ func copyDrag(t *testing.T, m chatModel, from, to tea.MouseMsg) (chatModel, stri
 }
 
 // inputGutter is how many leading cells of the input bar are prompt decoration:
-// the "❯ " prompt, which also carries the git branch when the tests run inside a
+// the "> " prompt, which also carries the git branch when the tests run inside a
 // checkout, plus the padding that keeps wrapped rows aligned under it.
 func inputGutter(t *testing.T, m chatModel) int {
 	t.Helper()
@@ -78,7 +78,7 @@ func TestInputCopySkipsTheContinuationPadding(t *testing.T) {
 	next, _ := m.Update(tea.WindowSizeMsg{Width: width, Height: 12})
 	m = next.(chatModel)
 	m.View()
-	// The prompt can be wider than "❯ " (it carries the git branch), so how much
+	// The prompt can be wider than "> " (it carries the git branch), so how much
 	// text fits on a row — and what fills two rows — depends on its width.
 	gutter := inputGutter(t, m)
 	avail := width - gutter
