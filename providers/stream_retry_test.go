@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 // labelSink captures the spinner labels shown while a resend waits.

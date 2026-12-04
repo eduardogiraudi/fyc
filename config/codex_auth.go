@@ -3,8 +3,8 @@ package config
 import (
 	"errors"
 	"fmt"
-	"fuckyourcli/providers"
-	"fuckyourcli/ui"
+	"fyc/providers"
+	"fyc/ui"
 	"sync"
 	"time"
 )

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 // A thinking block without its signature makes the Messages API reject the whole

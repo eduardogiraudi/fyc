@@ -5,7 +5,7 @@ import (
 	"strings"
 	"sync"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 // SegmentKind indicates the type of a completed display segment.

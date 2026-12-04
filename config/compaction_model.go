@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"fuckyourcli/reasoning"
+	"fyc/reasoning"
 )
 
 // CompactorKind addresses one of the provider lists for the compaction model.

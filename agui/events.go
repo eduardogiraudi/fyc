@@ -1,4 +1,4 @@
-// Package agui implements a minimal AG-UI backend for fuckyourcli.
+// Package agui implements a minimal AG-UI backend for fyc.
 //
 // AG-UI is an event-based protocol (HTTP + Server-Sent Events) that standardises
 // how an agent talks to a user-facing application. This package only covers the

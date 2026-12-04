@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"fuckyourcli/config"
-	"fuckyourcli/ui"
+	"fyc/config"
+	"fyc/ui"
 
 	tea "github.com/charmbracelet/bubbletea"
 )

@@ -1,4 +1,4 @@
-﻿# install.ps1 — install fuckyourcli on Windows.
+﻿# install.ps1 — install fyc on Windows.
 #
 # Build as current user (binary goes to %LOCALAPPDATA%) and install
 # the binary, skills, and PowerShell completion (activated in $PROFILE). Finally, configure the
@@ -6,7 +6,7 @@
 #
 #   .\install.ps1
 #   .\install.ps1 -InstallDir C:\tools\fyc
-#   .\install.ps1 -SkipBuild        # use an existing build\fuckyourcli.exe
+#   .\install.ps1 -SkipBuild        # use an existing build\fyc.exe
 #   .\install.ps1 -NoPathUpdate     # do not touch user PATH
 #   .\install.ps1 -NoProfileUpdate  # do not touch $PROFILE
 #   .\install.ps1 -SkipSandboxSetup # do not create dedicated sandbox user (no UAC)
@@ -27,7 +27,7 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
-$BinaryName   = 'fuckyourcli'
+$BinaryName   = 'fyc'
 $AppName      = 'fyc'
 $SourceBinary = Join-Path 'build' ($BinaryName + '.exe')
 
@@ -66,7 +66,7 @@ if (-not $SkipBuild) {
     Step ('Building (version ' + $version + ', Codex ' + $codexVersion + ')...')
     $buildDir = Split-Path -Parent $SourceBinary
     if (-not (Test-Path $buildDir)) { New-Item -ItemType Directory -Force -Path $buildDir | Out-Null }
-    & go build -buildvcs=false -ldflags "-X main.version=$version -X fuckyourcli/codexversion.BuildVersion=$codexVersion" -o $SourceBinary .
+    & go build -buildvcs=false -ldflags "-X main.version=$version -X fyc/codexversion.BuildVersion=$codexVersion" -o $SourceBinary .
     if ($LASTEXITCODE -ne 0) { throw ('Build failed: go build returned ' + $LASTEXITCODE + '.') }
 }
 if (-not (Test-Path $SourceBinary)) {
@@ -129,9 +129,9 @@ if (-not (Test-Path $compDir)) { New-Item -ItemType Directory -Force -Path $comp
 Step ('Installing PowerShell completion in ' + $compFile + '...')
 # The script comes from completions\ (single source of truth, also shipped
 # inside the release archives for setup.ps1).
-$completerSrc = Join-Path 'completions' 'fuckyourcli.ps1'
+$completerSrc = Join-Path 'completions' 'fyc.ps1'
 if (-not (Test-Path -LiteralPath $completerSrc)) {
-    throw 'completions\fuckyourcli.ps1 not found: run the installer from the repository root.'
+    throw 'completions\fyc.ps1 not found: run the installer from the repository root.'
 }
 Copy-Item -Force -LiteralPath $completerSrc -Destination $compFile
 
@@ -157,7 +157,7 @@ if ($NoProfileUpdate) {
         Step ('Completion already active in $PROFILE (' + $PROFILE + ').')
         $profileLineAdded = $true
     } else {
-        Add-Content -Path $PROFILE -Value ("`r`n# fuckyourcli: PowerShell completion`r`n" + $profileLine + "`r`n") -Encoding UTF8
+        Add-Content -Path $PROFILE -Value ("`r`n# fyc: PowerShell completion`r`n" + $profileLine + "`r`n") -Encoding UTF8
         Step ('Completion activated in $PROFILE (' + $PROFILE + ').')
         Note 'Restart terminal for $PROFILE to be reloaded.'
         $profileLineAdded = $true
@@ -259,7 +259,7 @@ if ($SkipSandboxSetup) {
         $ErrorActionPreference = $prevEA
     }
     if ($sbxRc -eq 0) {
-        Note 'dedicated sandbox ready (details:  fuckyourcli sandbox status).'
+        Note 'dedicated sandbox ready (details:  fyc sandbox status).'
     } else {
         Note ('sandbox: setup not completed (exit ' + $sbxRc + '); you can run it later with:  ' + $BinaryName + ' sandbox setup')
     }
@@ -283,9 +283,9 @@ if ($NoProfileUpdate) {
     Note ('completion: add to $PROFILE:  . "' + $compFile + '"')
 }
 if ($SkipSandboxSetup) {
-    Note 'sandbox:    not configured; run:  fuckyourcli sandbox setup'
+    Note 'sandbox:    not configured; run:  fyc sandbox setup'
 } else {
-    Note 'sandbox:    if setup failed:  fuckyourcli sandbox setup'
+    Note 'sandbox:    if setup failed:  fyc sandbox setup'
 }
 Write-Host ''
 Note "Note: on Windows the 'sh' tool executes commands via cmd.exe (cmd syntax),"

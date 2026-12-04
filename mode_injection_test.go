@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/modes"
-	"fuckyourcli/tools"
-	"fuckyourcli/types"
+	"fyc/modes"
+	"fyc/tools"
+	"fyc/types"
 )
 
 // TestClearResetsModeAndInjectionFlag covers the /clear fix: clearing the

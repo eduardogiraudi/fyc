@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/logger"
+	"fyc/logger"
 )
 
 func TestCompactTokens(t *testing.T) {

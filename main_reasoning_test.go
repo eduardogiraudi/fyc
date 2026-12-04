@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/models"
-	"fuckyourcli/reasoning"
+	"fyc/models"
+	"fyc/reasoning"
 )
 
 func TestParseExtraValue(t *testing.T) {

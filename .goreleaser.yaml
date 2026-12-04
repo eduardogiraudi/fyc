@@ -1,6 +1,6 @@
 # GoReleaser configuration (schema v2)
 version: 2
-project_name: fuckyourcli
+project_name: fyc
 
 before:
   hooks:
@@ -19,10 +19,10 @@ builds:
     # Use -buildvcs=false to avoid git issues in sandbox/CI
     flags:
       - -buildvcs=false
-    binary: fuckyourcli
+    binary: fyc
     # Bake the version in: without it `--version` reports "dev"
     ldflags:
-      - '-s -w -X main.version={{ .Version }}{{ if index .Env "CODEX_VERSION" }} -X fuckyourcli/codexversion.BuildVersion={{ index .Env "CODEX_VERSION" }}{{ end }}'
+      - '-s -w -X main.version={{ .Version }}{{ if index .Env "CODEX_VERSION" }} -X fyc/codexversion.BuildVersion={{ index .Env "CODEX_VERSION" }}{{ end }}'
 
 archives:
   - formats: [tar.gz]
@@ -65,4 +65,4 @@ changelog:
 #   release:
 #     github:
 #       owner: eduardo
-#       name: fuckyourcli
+#       name: fyc

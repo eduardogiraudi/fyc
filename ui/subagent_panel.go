@@ -2,7 +2,7 @@ package ui
 
 import (
 	"fmt"
-	"fuckyourcli/types"
+	"fyc/types"
 	"strings"
 	"sync"
 

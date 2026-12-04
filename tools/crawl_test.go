@@ -1,7 +1,7 @@
 package tools
 
 import (
-	"fuckyourcli/crawl"
+	"fyc/crawl"
 	"testing"
 )
 

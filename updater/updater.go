@@ -1,4 +1,4 @@
-// Package updater implements `fuckyourcli status` / `fuckyourcli update`: it
+// Package updater implements `fyc status` / `fyc update`: it
 // resolves a GitHub release, downloads the archive for the current platform and
 // swaps the running binary in place.
 package updater
@@ -172,7 +172,7 @@ func (c *client) get(ctx context.Context, endpoint, accept string) (*http.Respon
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "fuckyourcli-updater")
+	req.Header.Set("User-Agent", "fyc-updater")
 	if accept != "" {
 		req.Header.Set("Accept", accept)
 	}
@@ -297,8 +297,8 @@ func parseChecksums(s string) map[string]string {
 
 // pickAsset returns the archive for the given platform. Both naming conventions
 // are accepted, because goreleaser's name template has used both:
-// fuckyourcli_1.0.0_linux_amd64.tar.gz (Go names) and
-// fuckyourcli_1.0.0_Linux_x86_64.tar.gz ("friendly" names).
+// fyc_1.0.0_linux_amd64.tar.gz (Go names) and
+// fyc_1.0.0_Linux_x86_64.tar.gz ("friendly" names).
 func pickAsset(assets []Asset, goos, goarch string) (Asset, bool) {
 	ext := ".tar.gz"
 	if goos == "windows" {

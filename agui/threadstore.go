@@ -10,8 +10,8 @@ import (
 	"sync"
 	"time"
 
-	"fuckyourcli/store"
-	"fuckyourcli/types"
+	"fyc/store"
+	"fyc/types"
 )
 
 // threadStoreSchema is the on-disk format version of a persisted thread.

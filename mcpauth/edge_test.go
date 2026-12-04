@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 func TestSSELoginAndPreregisteredCallback(t *testing.T) {

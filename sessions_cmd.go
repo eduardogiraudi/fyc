@@ -13,10 +13,10 @@ import (
 	"strings"
 	"time"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
-// runSessionsCommand implements `fuckyourcli sessions [list|show]`.
+// runSessionsCommand implements `fyc sessions [list|show]`.
 func runSessionsCommand(args []string) error {
 	if len(args) == 0 {
 		return runSessionsList(nil)
@@ -27,7 +27,7 @@ func runSessionsCommand(args []string) error {
 	case "show":
 		return runSessionsShow(args[1:])
 	}
-	return fmt.Errorf("unknown subcommand %q (usage: fuckyourcli sessions [list|show <id>])", args[0])
+	return fmt.Errorf("unknown subcommand %q (usage: fyc sessions [list|show <id>])", args[0])
 }
 
 // sessionEntry is one conversation as `sessions list --json` reports it.
@@ -109,12 +109,12 @@ func runSessionsShow(args []string) error {
 			continue
 		}
 		if id != "" {
-			return fmt.Errorf("usage: fuckyourcli sessions show <id>")
+			return fmt.Errorf("usage: fyc sessions show <id>")
 		}
 		id = strings.TrimSpace(arg)
 	}
 	if id == "" {
-		return fmt.Errorf("usage: fuckyourcli sessions show <id>")
+		return fmt.Errorf("usage: fyc sessions show <id>")
 	}
 	// The raw document: image payloads stay blob references, so a conversation
 	// with screenshots is not megabytes of base64 on stdout.

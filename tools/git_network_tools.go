@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"fuckyourcli/config"
+	"fyc/config"
 )
 
 // ── network git tools (disabled by default) ──────────────────────────────────

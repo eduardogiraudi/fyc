@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"fuckyourcli/store"
+	"fyc/store"
 )
 
 // maxSavedWorkspaces caps the remembered root sets: the least recently used

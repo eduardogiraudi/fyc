@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 // hitlRunner asks the client to approve a write, then reports the outcome. It

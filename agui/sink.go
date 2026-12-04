@@ -5,7 +5,7 @@ import (
 	"io"
 	"sync"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 // Sink implements types.OutputSink (and the optional types.ToolEventSink) by

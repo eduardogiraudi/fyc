@@ -11,7 +11,7 @@ import (
 	"syscall"
 	"time"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 // ErrStreamIdle marks a failure caused by the request-scoped inactivity budget

@@ -10,13 +10,13 @@ import (
 	"strconv"
 	"strings"
 
-	"fuckyourcli/config"
-	"fuckyourcli/models"
-	"fuckyourcli/modes"
-	"fuckyourcli/reasoning"
-	"fuckyourcli/tools"
-	"fuckyourcli/types"
-	"fuckyourcli/ui"
+	"fyc/config"
+	"fyc/models"
+	"fyc/modes"
+	"fyc/reasoning"
+	"fyc/tools"
+	"fyc/types"
+	"fyc/ui"
 )
 
 func toggleAutoMode(sink types.OutputSink) {
@@ -425,7 +425,7 @@ func handleSlashCommand(input string, s *ChatSession) (bool, string) {
 	if input == "/provider" || strings.HasPrefix(input, "/provider ") {
 		providers := config.GetAvailableProviders()
 		if len(providers) == 0 {
-			sink.WriteText(ui.InfoStyle.Render("No providers configured. Run 'fuckyourcli config' first."))
+			sink.WriteText(ui.InfoStyle.Render("No providers configured. Run 'fyc config' first."))
 			sink.WriteNewline()
 			return true, ""
 		}

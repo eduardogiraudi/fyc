@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/types"
+	"fyc/types"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -595,7 +595,7 @@ func TestInitializeHTTPTransportsAndShutdown(t *testing.T) {
 			}
 			for session := range server.Sessions() {
 				info := session.InitializeParams().ClientInfo
-				if info.Name != "fuckyourcli" || info.Version != "test-version" {
+				if info.Name != "fyc" || info.Version != "test-version" {
 					t.Fatalf("client info = %+v", info)
 				}
 			}

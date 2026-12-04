@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"fuckyourcli/store"
+	"fyc/store"
 )
 
 // catalogFileName is the catalog file inside the config directory. There is a

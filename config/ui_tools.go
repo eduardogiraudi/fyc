@@ -1,7 +1,7 @@
 package config
 
 import (
-	"fuckyourcli/ui"
+	"fyc/ui"
 )
 
 // defaultToolNames is the canonical list of manageable tools.

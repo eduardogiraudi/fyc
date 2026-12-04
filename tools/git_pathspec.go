@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"strings"
 
-	"fuckyourcli/store"
+	"fyc/store"
 )
 
 // ── git pathspec / ref validation ────────────────────────────────────────────

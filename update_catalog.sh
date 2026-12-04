@@ -37,4 +37,4 @@ mv "$tmp" "$CATALOG_FILE"
 trap - EXIT
 echo "Updated $CATALOG_FILE ($(wc -c < "$CATALOG_FILE") bytes)."
 echo "Ship it with the next release (release.sh includes models/ in the archive);"
-echo "for the installed copy run 'fuckyourcli models update'."
+echo "for the installed copy run 'fyc models update'."

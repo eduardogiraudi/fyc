@@ -13,8 +13,8 @@ import (
 	"sync"
 	"time"
 
-	"fuckyourcli/mcpauth"
-	"fuckyourcli/types"
+	"fyc/mcpauth"
+	"fyc/types"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -108,7 +108,7 @@ func connectSession(ctx context.Context, transport mcp.Transport, version string
 	}
 	watchdog := time.AfterFunc(setupTimeout, abortSetup)
 	stopParent := context.AfterFunc(ctx, abortSetup)
-	client := mcp.NewClient(&mcp.Implementation{Name: "fuckyourcli", Version: version}, nil)
+	client := mcp.NewClient(&mcp.Implementation{Name: "fyc", Version: version}, nil)
 	session, err := client.Connect(lifetime, transport, nil)
 	mu.Lock()
 	settingUp = false

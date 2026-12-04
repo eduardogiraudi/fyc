@@ -15,10 +15,10 @@ import (
 	"strings"
 	"time"
 
-	"fuckyourcli/config"
-	"fuckyourcli/logger"
-	"fuckyourcli/store"
-	"fuckyourcli/types"
+	"fyc/config"
+	"fyc/logger"
+	"fyc/store"
+	"fyc/types"
 )
 
 // The per-workspace chat store keeps multiple sessions under a directory:

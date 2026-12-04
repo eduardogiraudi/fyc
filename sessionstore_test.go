@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/store"
-	"fuckyourcli/types"
+	"fyc/store"
+	"fyc/types"
 )
 
 // testWorkspace points the cache and the working directory at throw-away

@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/config"
-	"fuckyourcli/types"
+	"fyc/config"
+	"fyc/types"
 )
 
 func TestHeadlessInteractorDenyIsDefault(t *testing.T) {

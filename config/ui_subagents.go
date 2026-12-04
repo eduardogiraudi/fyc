@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"fuckyourcli/ui"
+	"fyc/ui"
 )
 
 // manageSubagentProfiles is the CLI Settings → Sub-agent Profiles menu: named

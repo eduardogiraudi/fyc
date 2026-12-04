@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 // TestConvertMessagesToAnthropicToolUseEmptyInput guards against the Anthropic

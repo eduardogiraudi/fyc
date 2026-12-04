@@ -1,6 +1,6 @@
-# fuckyourcli — bash completion (sourced by bash-completion).
+# fyc — bash completion (sourced by bash-completion).
 # Installed by setup.sh / install.sh; keep in sync with them.
-_fuckyourcli() {
+_fyc() {
     local cur prev
     COMPREPLY=()
     cur="${COMP_WORDS[COMP_CWORD]}"
@@ -10,7 +10,7 @@ _fuckyourcli() {
     local main_commands="config auto serve sandbox status update models add mcp"
     local global_flags="--help --version --hash"
 
-    # If we are at the first argument after 'fuckyourcli'
+    # If we are at the first argument after 'fyc'
     if [ $COMP_CWORD -eq 1 ]; then
         COMPREPLY=( $(compgen -W "${main_commands} ${global_flags}" -- "$cur") )
         return 0
@@ -52,25 +52,25 @@ _fuckyourcli() {
     # Subcommand management based on the previous word (prev)
     case "${prev}" in
         config)
-            # Subcommands for 'fuckyourcli config <TAB>'
+            # Subcommands for 'fyc config <TAB>'
             COMPREPLY=( $(compgen -W "show set reset" -- "$cur") )
             return 0
             ;;
         auto)
-            # Subcommands for 'fuckyourcli auto <TAB>'
+            # Subcommands for 'fyc auto <TAB>'
             COMPREPLY=( $(compgen -W "enable disable status" -- "$cur") )
             return 0
             ;;
         sandbox)
-            # Subcommands for 'fuckyourcli sandbox <TAB>'
+            # Subcommands for 'fyc sandbox <TAB>'
             COMPREPLY=( $(compgen -W "setup status reset" -- "$cur") )
             return 0
             ;;
         models)
-            # Subcommands for 'fuckyourcli models <TAB>'
+            # Subcommands for 'fyc models <TAB>'
             COMPREPLY=( $(compgen -W "update" -- "$cur") )
             return 0
             ;;
     esac
 }
-complete -F _fuckyourcli fuckyourcli
+complete -F _fyc fyc

@@ -15,9 +15,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"fuckyourcli/config"
-	"fuckyourcli/types"
-	"fuckyourcli/ui"
+	"fyc/config"
+	"fyc/types"
+	"fyc/ui"
 )
 
 // compactionPrompt instructs the model to produce a structured handoff summary.

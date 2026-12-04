@@ -4,15 +4,15 @@ package main
 import (
 	"context"
 	"fmt"
-	"fuckyourcli/config"
-	"fuckyourcli/internal/mentions"
-	"fuckyourcli/logger"
-	"fuckyourcli/mcp"
-	"fuckyourcli/modes"
-	"fuckyourcli/store"
-	"fuckyourcli/tools"
-	"fuckyourcli/types"
-	"fuckyourcli/ui"
+	"fyc/config"
+	"fyc/internal/mentions"
+	"fyc/logger"
+	"fyc/mcp"
+	"fyc/modes"
+	"fyc/store"
+	"fyc/tools"
+	"fyc/types"
+	"fyc/ui"
 	"runtime"
 	"strings"
 	"time"
@@ -296,23 +296,23 @@ func resumeSession(s *ChatSession, workspaceDir, id string) error {
 
 // printHelp displays the CLI usage information.
 func printHelp() {
-	fmt.Println(ui.TitleStyle.Render("fuckyourcli"))
+	fmt.Println(ui.TitleStyle.Render("fyc"))
 	fmt.Println()
 	fmt.Println("Usage:")
-	fmt.Println("  fuckyourcli           start chat")
-	fmt.Println("  fuckyourcli auto      start chat in auto mode (no confirmation)")
-	fmt.Println("  fuckyourcli config    select provider, model & context (auto-entry to chat after config)")
-	fmt.Println("  fuckyourcli --help    show help")
-	fmt.Println("  fuckyourcli --version    show version")
-	fmt.Println("  fuckyourcli --hash       print the full binary SHA-256")
-	fmt.Println("  fuckyourcli serve        start the AG-UI HTTP backend")
-	fmt.Println("  fuckyourcli sandbox      dedicated-user sandbox: setup | status | reset (Windows)")
-	fmt.Println("  fuckyourcli status       show whether a newer release is available")
-	fmt.Println("  fuckyourcli update       update to the latest release (or: update <version>)")
-	fmt.Println("  fuckyourcli models       model catalog: 'models' shows stats, 'models update' refreshes from models.dev")
-	fmt.Println("  fuckyourcli sessions     saved conversations: 'sessions list' | 'sessions show <id>' (--json for clients)")
-	fmt.Println("  fuckyourcli add <source> install a plugin (skills + MCP); use 'add --help' for options")
-	fmt.Println("  fuckyourcli mcp          OAuth: status | login <name> | logout <name>")
+	fmt.Println("  fyc              start chat")
+	fmt.Println("  fyc auto         start chat in auto mode (no confirmation)")
+	fmt.Println("  fyc config       select provider, model & context (auto-entry to chat after config)")
+	fmt.Println("  fyc --help       show help")
+	fmt.Println("  fyc --version    show version")
+	fmt.Println("  fyc --hash       print the full binary SHA-256")
+	fmt.Println("  fyc serve        start the AG-UI HTTP backend")
+	fmt.Println("  fyc sandbox      dedicated-user sandbox: setup | status | reset (Windows)")
+	fmt.Println("  fyc status       show whether a newer release is available")
+	fmt.Println("  fyc update       update to the latest release (or: update <version>)")
+	fmt.Println("  fyc models       model catalog: 'models' shows stats, 'models update' refreshes from models.dev")
+	fmt.Println("  fyc sessions     saved conversations: 'sessions list' | 'sessions show <id>' (--json for clients)")
+	fmt.Println("  fyc add <source> install a plugin (skills + MCP); use 'add --help' for options")
+	fmt.Println("  fyc mcp          OAuth: status | login <name> | logout <name>")
 	fmt.Println()
 	fmt.Println("Providers:")
 	fmt.Println("  - Google Gemini (cloud)")
@@ -533,7 +533,7 @@ func projectContextSummary(s *ChatSession) string {
 
 // newSession builds and bootstraps a ChatSession without the interactive TUI.
 // It mirrors the non-visual part of the startup sequence in main.go and is used
-// by the AG-UI server (`fuckyourcli serve`): system prompt, MCP servers, ignore
+// by the AG-UI server (`fyc serve`): system prompt, MCP servers, ignore
 // rules, and the LSP/git availability layer are all initialized synchronously.
 func newSession() *ChatSession {
 	s := &ChatSession{AvailableTools: availableTools}

@@ -3,7 +3,7 @@ package providers
 import (
 	"testing"
 
-	"fuckyourcli/reasoning"
+	"fyc/reasoning"
 )
 
 // TestAnthropicMaxTokensKeepsRoomForBudget pins the budget_tokens < max_tokens

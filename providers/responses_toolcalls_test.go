@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/agui"
-	"fuckyourcli/types"
+	"fyc/agui"
+	"fyc/types"
 )
 
 func responsesToolEvent(kind string, fields map[string]any) string {

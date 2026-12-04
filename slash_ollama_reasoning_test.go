@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/config"
-	"fuckyourcli/models"
+	"fyc/config"
+	"fyc/models"
 )
 
 func TestReasoningCommandOllamaCloudAndLocal(t *testing.T) {

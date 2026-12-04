@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"sync"
 
-	"fuckyourcli/codexversion"
-	"fuckyourcli/store"
+	"fyc/codexversion"
+	"fyc/store"
 )
 
 // Lazy initialization keeps other providers and startup free of version lookups.

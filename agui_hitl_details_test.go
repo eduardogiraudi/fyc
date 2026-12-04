@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/agui"
-	"fuckyourcli/types"
+	"fyc/agui"
+	"fyc/types"
 )
 
 // TestHITLExecCarriesTheDetails checks the "See details" addition end to end on

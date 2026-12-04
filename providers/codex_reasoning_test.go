@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 // recordingSink captures the reasoning the parser pushes to the UI.

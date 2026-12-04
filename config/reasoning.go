@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"fuckyourcli/reasoning"
+	"fyc/reasoning"
 )
 
 // Intent converts the persisted preference into a reasoning.Intent. An unknown

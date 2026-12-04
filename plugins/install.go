@@ -5,7 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"fuckyourcli/store"
+	"fyc/store"
 )
 
 type Entry struct {

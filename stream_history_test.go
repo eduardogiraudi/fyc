@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 func TestAppendAssistantStreamResultSkipsEmpty(t *testing.T) {

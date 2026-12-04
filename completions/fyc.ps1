@@ -1,7 +1,7 @@
-# fuckyourcli — PowerShell completion (Register-ArgumentCompleter).
+# fyc — PowerShell completion (Register-ArgumentCompleter).
 # Installed by setup.ps1 / install.ps1 into <install dir>\completions and
 # dot-sourced from $PROFILE (PowerShell loads nothing automatically).
-Register-ArgumentCompleter -Native -CommandName fuckyourcli -ScriptBlock {
+Register-ArgumentCompleter -Native -CommandName fyc -ScriptBlock {
     param($wordToComplete, $commandAst, $cursorPosition)
     $words = @($commandAst.CommandElements | ForEach-Object { $_.ToString() })
     $mainCommands = @('config', 'auto', 'serve', 'sandbox', 'status', 'update', 'models', 'add', 'mcp', 'help')

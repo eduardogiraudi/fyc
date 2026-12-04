@@ -17,7 +17,7 @@ import (
 	"sort"
 	"strings"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 const PluginSchema = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"fuckyourcli/store"
+	"fyc/store"
 )
 
 // MCPOAuthStore keeps registration and tokens out of config.json.

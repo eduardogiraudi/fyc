@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 func toolPair(id, tool string, args map[string]interface{}, content string) []types.Message {

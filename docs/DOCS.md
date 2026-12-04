@@ -1,15 +1,15 @@
-# fuckyourcli
+# fyc
 
-`fuckyourcli` is an interactive AI coding assistant for the terminal, written in Go. This document is the full reference; for a quick overview and install one-liners see the [README](../README.md).
+`fyc` is an interactive AI coding assistant for the terminal, written in Go. This document is the full reference; for a quick overview and install one-liners see the [README](../README.md).
 
-The Go module and default binary name are both `fuckyourcli`; application-owned directories use `fyc`.
+The Go module, the default binary name and the application-owned directories are all `fyc`.
 
 ## Contents
 
 - Setup: [Requirements](#requirements) · [Build](#build) · [Install](#install) · [Configuration](#configuration) · [OpenAI Codex (OAuth)](#openai-codex-oauth)
 - Using it: [Usage](#usage) · [Rewinding a turn](#rewinding-a-turn) · [Multiple workspace roots](#multiple-workspace-roots-cd) · [Reasoning / thinking](#reasoning--thinking) · [Prompt caching](#prompt-caching) · [Auto-compaction](#auto-compaction) · [Modes](#modes)
 - Customisation: [Tool hooks](#tool-hooks-prepost) · [Status bar hook](#status-bar-hook) · [System prompt](#system-prompt-persona) · [Project instructions (AGENTS.md)](#project-instructions-agentsmd)
-- Tools & integrations: [Built-in tools](#built-in-tools) · [LSP servers](#lsp-servers) · [Git tools](#git-tools) · [MCP servers](#mcp-servers) · [Plugins](#plugins-fuckyourcli-add) · [AG-UI backend](#ag-ui-backend)
+- Tools & integrations: [Built-in tools](#built-in-tools) · [LSP servers](#lsp-servers) · [Git tools](#git-tools) · [MCP servers](#mcp-servers) · [Plugins](#plugins-fyc-add) · [AG-UI backend](#ag-ui-backend)
 - Internals: [Runtime files](#runtime-files) · [Architecture](#architecture) · [Security model](#security-model) ([Windows sandbox](#windows-sandbox)) · [Development](#development)
 
 ## Requirements
@@ -26,7 +26,7 @@ The Go module and default binary name are both `fuckyourcli`; application-owned 
 - For `web_search`: no browser is required for HTTP search, static pages, JSON, raw text/Markdown or text-based PDFs. JavaScript rendering uses an optional local Chromium-based browser, discovered through `FYC_BROWSER_PATH`, `browser_paths`, system locations and then the Playwright browser cache. Add custom executables under **CLI Settings → Browser Paths**. Set `FYC_CRAWL_MAX_CHARS` for the per-window budget (default `24000`, clamped `2000`–`200000`). Browser locale inherits `LC_ALL`/`LC_MESSAGES`/`LANG`, timezone inherits `TZ` or the local IANA zone; `FYC_CRAWL_LOCALE` and `FYC_CRAWL_TIMEZONE` override them (invalid explicit overrides use `en-US`/`UTC`). Browser UA/client hints stay native, including Edge/Brave/Opera brands.
 - For sandboxed `sh` on Linux: `bwrap` / `bubblewrap` available on `PATH`.
 - For the optional `computer` tool (disabled by default): Linux/X11, Linux/Wayland (through the XDG desktop portals, with a one-time compositor consent dialog), Windows, or macOS with Accessibility + Screen Recording permissions granted, plus a provider that accepts images in tool results (Anthropic, Gemini 3, or a Responses-compatible endpoint).
-- On Windows, the sandboxed `sh` needs a one-time elevated `fuckyourcli sandbox setup` (without it, `sh` falls back to the older restricted-token engine). Command syntax and limitations (including the unavailable system TLS stack) are in [**Windows sandbox**](#windows-sandbox).
+- On Windows, the sandboxed `sh` needs a one-time elevated `fyc sandbox setup` (without it, `sh` falls back to the older restricted-token engine). Command syntax and limitations (including the unavailable system TLS stack) are in [**Windows sandbox**](#windows-sandbox).
 - For the optional `read_media` tool (disabled by default): a provider that accepts images in tool results (Anthropic, Gemini 3, or a Responses-compatible endpoint). No extra system dependency.
 - For system-wide installation into `/usr/local/bin`: `sudo`.
 
@@ -39,14 +39,14 @@ The Go module and default binary name are both `fuckyourcli`; application-owned 
 The script reads the fyc `version` file and resolves the latest stable Codex compatibility version over HTTP (npm registry, then GitHub Releases). Both are injected through `-ldflags`; no Node, `npx`, or installed Codex is required. If HTTP fails, the tracked `codexversion/VERSION` is used. Build scripts do not modify that file; `release.sh` refreshes it atomically before committing/tagging, keeping it unchanged on network failure. Release CI also resolves the version without modifying tracked files. The binary is written to:
 
 ```text
-build/fuckyourcli
+build/fyc
 ```
 
 Manual equivalent:
 
 ```bash
 CODEX_VERSION=$(go run -buildvcs=false ./cmd/update-codex-version)
-go build -buildvcs=false -ldflags="-X main.version=$(tr -d '[:space:]' < version) -X fuckyourcli/codexversion.BuildVersion=$CODEX_VERSION" -o build/fuckyourcli .
+go build -buildvcs=false -ldflags="-X main.version=$(tr -d '[:space:]' < version) -X fyc/codexversion.BuildVersion=$CODEX_VERSION" -o build/fyc .
 ```
 
 A plain `go build` embeds `codexversion/VERSION`, so the installed binary never needs a version file alongside it. For a pinned/reproducible build, resolve with `go run -buildvcs=false ./cmd/update-codex-version -offline`. Build/release resolution rejects missing or malformed fallback files; tests also validate the tracked embedded version. Running GoReleaser directly without `CODEX_VERSION` uses the embedded fallback.
@@ -96,7 +96,7 @@ irm https://raw.githubusercontent.com/eduardogiraudi/fyc/master/setup.ps1 | iex
 
 Options: `-v`/`--version <tag>` for a specific release, `-d`/`--dir <path>` for the install directory, `--system` to force the system-wide `/usr/local/bin` (the default; `-SystemInstall` installs into `%ProgramFiles%` and needs an elevated shell), `--user` for the per-user `~/.local/bin` without `sudo`, `-f`/`--force` to reinstall, `-n`/`--dry-run` to only print what would happen. When `setup.ps1` is piped into `iex` the same settings come from the environment: `FYC_VERSION`, `FYC_INSTALL_DIR`, `FYC_SYSTEM_INSTALL=1`, `FYC_FORCE=1`.
 
-Both scripts then do the same post-install configuration as the source installers: the bundled skills (e.g. `make-skill`) are copied to `<config dir>/skills` (see [Runtime Files](#runtime-files)), the shell completion is installed (bash on Linux, zsh on macOS — registered in `~/.zshrc` — and PowerShell on Windows, activated in `$PROFILE`), and on Windows `fuckyourcli sandbox setup` runs once (one UAC prompt). On Linux, Ubuntu 24+ also gets the AppArmor profile for `bwrap` (required by the sandboxed `sh`; it needs `sudo`). Optional steps can be skipped with `--no-skills` / `--no-completion` and, on Windows, `-NoSkills` / `-NoCompletion` / `-NoPathUpdate` / `-NoProfileUpdate` / `-SkipSandboxSetup`. All installers honour `FYC_CONFIG_DIR`; Linux installers also honour an absolute `XDG_CONFIG_HOME`.
+Both scripts then do the same post-install configuration as the source installers: the bundled skills (e.g. `make-skill`) are copied to `<config dir>/skills` (see [Runtime Files](#runtime-files)), the shell completion is installed (bash on Linux, zsh on macOS — registered in `~/.zshrc` — and PowerShell on Windows, activated in `$PROFILE`), and on Windows `fyc sandbox setup` runs once (one UAC prompt). On Linux, Ubuntu 24+ also gets the AppArmor profile for `bwrap` (required by the sandboxed `sh`; it needs `sudo`). Optional steps can be skipped with `--no-skills` / `--no-completion` and, on Windows, `-NoSkills` / `-NoCompletion` / `-NoPathUpdate` / `-NoProfileUpdate` / `-SkipSandboxSetup`. All installers honour `FYC_CONFIG_DIR`; Linux installers also honour an absolute `XDG_CONFIG_HOME`.
 
 ### From source (Linux / macOS)
 
@@ -105,7 +105,7 @@ Both scripts then do the same post-install configuration as the source installer
 ./install_mac.sh  # macOS
 ```
 
-The installer builds as the current user, then uses `sudo` to copy the binary to `/usr/local/bin/fuckyourcli`. It also copies bundled skills (e.g. `make-skill`) to:
+The installer builds as the current user, then uses `sudo` to copy the binary to `/usr/local/bin/fyc`. It also copies bundled skills (e.g. `make-skill`) to:
 
 ```text
 Linux: ~/.config/fyc/skills
@@ -120,7 +120,7 @@ On Ubuntu 24+ it attempts to create an AppArmor profile for `bwrap`.
 .\install.ps1
 ```
 
-It builds as the current user (no administrator rights) and installs to `%LOCALAPPDATA%\Programs\fyc`, adding it to the user `PATH`. It also copies bundled skills (e.g. `make-skill`) to `%APPDATA%\fyc\skills` (or `<FYC_CONFIG_DIR>\skills`), writes a PowerShell completion script to `<install dir>\completions\fuckyourcli.ps1`, and wires it into your `$PROFILE` (creating the file when needed) so tab completion works out of the box. Because a `$PROFILE` is itself subject to the execution policy, when the *persistent* policy is `Restricted`/`AllSigned` the installer **asks** whether to set `RemoteSigned` at the current-user scope — stating clearly that the change is user-wide — and only does so if you accept (declining leaves the policy untouched and the completion simply stays unloaded; the `Bypass` used to launch the installer is intentionally ignored, since it would mask the persisted value). Overrides: `-InstallDir <path>` (or `$env:FYC_INSTALL_DIR`), `-SkipBuild`, `-NoPathUpdate`, `-NoProfileUpdate`. At the end it also runs `fuckyourcli sandbox setup` once (skip with `-SkipSandboxSetup`) to create the dedicated sandbox account and the `%ProgramData%` runner copy; the first run raises UAC. If script execution is blocked:
+It builds as the current user (no administrator rights) and installs to `%LOCALAPPDATA%\Programs\fyc`, adding it to the user `PATH`. It also copies bundled skills (e.g. `make-skill`) to `%APPDATA%\fyc\skills` (or `<FYC_CONFIG_DIR>\skills`), writes a PowerShell completion script to `<install dir>\completions\fyc.ps1`, and wires it into your `$PROFILE` (creating the file when needed) so tab completion works out of the box. Because a `$PROFILE` is itself subject to the execution policy, when the *persistent* policy is `Restricted`/`AllSigned` the installer **asks** whether to set `RemoteSigned` at the current-user scope — stating clearly that the change is user-wide — and only does so if you accept (declining leaves the policy untouched and the completion simply stays unloaded; the `Bypass` used to launch the installer is intentionally ignored, since it would mask the persisted value). Overrides: `-InstallDir <path>` (or `$env:FYC_INSTALL_DIR`), `-SkipBuild`, `-NoPathUpdate`, `-NoProfileUpdate`. At the end it also runs `fyc sandbox setup` once (skip with `-SkipSandboxSetup`) to create the dedicated sandbox account and the `%ProgramData%` runner copy; the first run raises UAC. If script execution is blocked:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install.ps1
@@ -131,13 +131,13 @@ Note: on Windows the `sh` tool runs commands through `cmd.exe`, so command synta
 After installation:
 
 ```bash
-fuckyourcli
+fyc
 ```
 
 For local development without installing:
 
 ```bash
-./build/fuckyourcli
+./build/fyc
 ```
 
 ## Configuration
@@ -145,10 +145,10 @@ For local development without installing:
 Start the interactive configuration UI:
 
 ```bash
-fuckyourcli config
+fyc config
 ```
 
-On a fresh install (no `config.json` yet, or one without any provider) **both `fuckyourcli` and `fuckyourcli config` open the same first-run prompt: pick a provider** — there is no built-in default model — and then ask whether to **start chatting**, open the **configuration** menu, or exit. Once a provider is configured, `fuckyourcli` goes straight to chat and `fuckyourcli config` opens the menu below.
+On a fresh install (no `config.json` yet, or one without any provider) **both `fyc` and `fyc config` open the same first-run prompt: pick a provider** — there is no built-in default model — and then ask whether to **start chatting**, open the **configuration** menu, or exit. Once a provider is configured, `fyc` goes straight to chat and `fyc config` opens the menu below.
 
 Configuration is stored in the platform configuration directory:
 
@@ -302,19 +302,19 @@ Codex authentication uses the OpenAI device flow and stores `codex_token_expires
 ## Usage
 
 ```bash
-fuckyourcli             # start chat
-fuckyourcli auto        # start chat with confirmation prompts disabled for this session
-fuckyourcli config      # configure providers, models, and MCP servers
-fuckyourcli --help      # show help
-fuckyourcli --version   # show version and short binary SHA-256
-fuckyourcli --hash      # print the full binary SHA-256
-fuckyourcli serve       # start the AG-UI HTTP backend
-fuckyourcli sandbox     # Windows: setup|status|reset the dedicated-user command sandbox
-fuckyourcli status      # check for a newer public release
-fuckyourcli update      # download, verify (SHA-256) and install the latest release
-fuckyourcli models      # show the model catalog; 'models update' refreshes it from models.dev, 'models list' shows the configured providers
-fuckyourcli sessions    # saved conversations: 'sessions list' | 'sessions show <id>' (--json for clients)
-fuckyourcli add <src>   # install an Agent Plugin (skills + MCP) for this project
+fyc              # start chat
+fyc auto         # start chat with confirmation prompts disabled for this session
+fyc config       # configure providers, models, and MCP servers
+fyc --help       # show help
+fyc --version    # show version and short binary SHA-256
+fyc --hash       # print the full binary SHA-256
+fyc serve        # start the AG-UI HTTP backend
+fyc sandbox      # Windows: setup|status|reset the dedicated-user command sandbox
+fyc status       # check for a newer public release
+fyc update       # download, verify (SHA-256) and install the latest release
+fyc models       # show the model catalog; 'models update' refreshes it from models.dev, 'models list' shows the configured providers
+fyc sessions     # saved conversations: 'sessions list' | 'sessions show <id>' (--json for clients)
+fyc add <src>    # install an Agent Plugin (skills + MCP) for this project
 ```
 
 `--hash` prints only the running executable's SHA-256: 64 lowercase hexadecimal characters followed by a newline, suitable for copying or scripts. It does not load configuration, start chat, or show a banner. If the executable cannot be read, it reports an error on stderr and exits with status 1 instead of printing a checksum.
@@ -435,7 +435,7 @@ detached `sh` process (`persistence: true`) makes after the call returned.
 
 ## Multiple workspace roots (/cd)
 
-A session normally has exactly one root: the folder `fuckyourcli` was started
+A session normally has exactly one root: the folder `fyc` was started
 in. `/cd` adds more, so a task can span a library, a shared checkout or a second
 project without leaving the session.
 
@@ -492,7 +492,7 @@ project without leaving the session.
   would expose `~/.ssh` or the API keys in `auth.json`. A folder that contains
   an *allowed root* is a different case and is accepted with a warning, since it
   grants strictly more than what was already there.
-- **Not covered**: `fuckyourcli serve` (the AG-UI backend), `/init` and the
+- **Not covered**: `fyc serve` (the AG-UI backend), `/init` and the
   `@file` suggestions stay on the primary root; `/sessions` keeps keying the
   saved chats by it.
 
@@ -593,7 +593,7 @@ Contract passed to the command:
 
 Error handling is deliberate: a failing command (non-zero exit), a timeout or an empty result is **silent**. The last successful value stays on screen; when there is no previous value (e.g. the first turn fails) nothing is shown. Switching provider drops the remembered value, so a value produced for one provider is never attributed to another. Errors are never rendered in the bar — a command that wants feedback can log to a file itself.
 
-JSON fields: `hooks.status_bar` (the hook that applies to every provider without an override, i.e. **All providers (default)**) and `hooks.status_by_provider` (per-provider overrides, keyed by the active provider name or, as a fallback, its type). Each hook is `{"enabled", "command", "interval_seconds", "refresh_on_turn", "include_secrets"}`; the `enabled` flag of the selected entry is its on/off switch. There is no slash command: configure it from `fuckyourcli config` or by editing `config.json` directly.
+JSON fields: `hooks.status_bar` (the hook that applies to every provider without an override, i.e. **All providers (default)**) and `hooks.status_by_provider` (per-provider overrides, keyed by the active provider name or, as a fallback, its type). Each hook is `{"enabled", "command", "interval_seconds", "refresh_on_turn", "include_secrets"}`; the `enabled` flag of the selected entry is its on/off switch. There is no slash command: configure it from `fyc config` or by editing `config.json` directly.
 
 ## System prompt (persona)
 
@@ -622,7 +622,7 @@ ${FYC_PREFERENCES}
 
 ## Project instructions (AGENTS.md)
 
-`fuckyourcli` reads repository instruction files and injects them into the system prompt as a single `<project_context>` block, so a repo's conventions reach the model automatically.
+`fyc` reads repository instruction files and injects them into the system prompt as a single `<project_context>` block, so a repo's conventions reach the model automatically.
 
 - **Chain, repo root → cwd:** it walks from the repository root (the first ancestor containing a VCS marker, `.git`/`.hg`) down to the working directory, taking **at most one file per level**. Shallow files come first, deeper ones are appended. When no VCS marker exists only the working directory is scanned, so directories above the project are never injected.
 - **Precedence per directory:** `AGENTS.override.md` > `AGENTS.md` > the fallbacks (`CLAUDE.md`, then `GEMINI.md` by default). Empty files are skipped and the next candidate is tried.
@@ -636,7 +636,7 @@ The chain is re-read once at the start of every turn and the system prompt is re
 `/init` is the generator: it does not write the file itself, it hands the model a task that keeps the standard's rules (plain Markdown, no required fields, the closest file wins, living documentation) and the quality bar (only verified commands, high-signal non-obvious facts, no generic or task-scoped advice, well under the byte budget). The optional argument is a specification that overrides the default structure; an existing `AGENTS.md` is extended in place instead of being overwritten, and `AGENTS.override.md` is reported because it outranks the generated file.
 ## Modes
 
-`fuckyourcli` includes dedicated prompt modes in `modes/`:
+`fyc` includes dedicated prompt modes in `modes/`:
 
 - **Plan** (`/plan`): inspect the project and propose an implementation plan before changing files.
 - **Debug** (`/debug`): investigate a bug, explain the root cause, and propose a fix.
@@ -716,7 +716,7 @@ A leading `~` in `search_paths` and `binaries` is expanded to the user home. The
 
 ## Git tools
 
-`fuckyourcli` ships dedicated `git_*` tools instead of shelling out through `sh` (the command sandbox masks `.git`), so the model gets real version control with explicit, per-tier permissions.
+`fyc` ships dedicated `git_*` tools instead of shelling out through `sh` (the command sandbox masks `.git`), so the model gets real version control with explicit, per-tier permissions.
 
 ### Permission tiers
 
@@ -748,7 +748,7 @@ A leading `~` in `search_paths` and `binaries` is expanded to the user home. The
 MCP servers are configured through:
 
 ```bash
-fuckyourcli config
+fyc config
 ```
 
 Supported transports:
@@ -759,22 +759,22 @@ Supported transports:
 
 Configured MCP servers can be enabled/disabled from the config UI. MCP resource tools can also be hidden from the AI through the global Enable/Disable Tools menu. On startup, the app initializes enabled MCP servers, loads their tools, prefixes each tool name with the server name, and retries once on EOF / client-closing errors by reconnecting the session.
 
-## Plugins (`fuckyourcli add`)
+## Plugins (`fyc add`)
 
-`fuckyourcli add <source>` installs a portable [Agent Plugins 1.0.0](https://agent-plugins.org/) package: a root `plugin.json`, `skills/<name>/SKILL.md` directories and an optional `mcp.json`. Sources: a local plugin directory, `owner/repo`, a GitHub repository URL, or an HTTPS ZIP with `plugin.json` at its root. Options: `--project` (default) or `--global` scope, `--ref` (GitHub branch/tag/commit, default `HEAD`), `--subdir` (plugin directory inside the source), `--replace` (review and replace an existing installation), `--yes` (approve without the prompt).
+`fyc add <source>` installs a portable [Agent Plugins 1.0.0](https://agent-plugins.org/) package: a root `plugin.json`, `skills/<name>/SKILL.md` directories and an optional `mcp.json`. Sources: a local plugin directory, `owner/repo`, a GitHub repository URL, or an HTTPS ZIP with `plugin.json` at its root. Options: `--project` (default) or `--global` scope, `--ref` (GitHub branch/tag/commit, default `HEAD`), `--subdir` (plugin directory inside the source), `--replace` (review and replace an existing installation), `--yes` (approve without the prompt).
 
 ```bash
-fuckyourcli add ./my-plugin
-fuckyourcli add owner/repo --subdir plugins/my-plugin --ref v1.0.0
-fuckyourcli add owner/repo --global
-fuckyourcli add ./my-plugin --replace
+fyc add ./my-plugin
+fyc add owner/repo --subdir plugins/my-plugin --ref v1.0.0
+fyc add owner/repo --global
+fyc add ./my-plugin --replace
 ```
 
 - **Scopes.** Project scope installs into `<root>/.fyc/plugins/<name>` and applies only to sessions started in that directory; `--global` installs into `<config dir>/plugins/<name>` for every project. A project plugin overrides a global plugin with the same name. Skills and MCP servers are namespaced `<plugin>--<component>`.
 - **Approval and integrity.** The installer snapshots the package, previews its skills and MCP commands (credential values hidden) and asks for confirmation. The approval record — including a SHA-256 digest of every installed file — lives in `<config dir>/plugins.json`, never in the repository: cloning someone else's `.fyc/plugins` does not approve their MCP processes. At startup every installed file is re-hashed; a bundle that changed or cannot be read is disabled with a notice until you review it again with `add --replace`. Update the source and reinstall rather than editing the installed copy; delete the installed directory to uninstall.
 - **What is read from a local source.** Repository metadata (`.git`, including a linked-worktree pointer file) and dependency/cache directories (`.venv`, `venv`, `node_modules`, `__pycache__`, `.pytest_cache`, `.ruff_cache`, `.mypy_cache`, `.tox`, `.nox`) are skipped: they embed machine-specific paths and can never be portable plugin content. Symlinks and special files anywhere else are refused, as are unsafe archive paths, escaped destinations and oversized packages (8 MB per file, 64 MB total, 4096 files).
 - **Runtime.** No install scripts or hooks run. MCP servers start in the next session; **local MCP commands run on the host, outside the tool sandbox**, with their working directory set to the plugin root. fyc exports `PLUGIN_ROOT` (the installed bundle) and `PLUGIN_DATA` (`<config dir>/plugin-data/<scope>/<name>`, the mutable data directory) to stdio servers, and points `PYTHONPYCACHEPREFIX` and `UV_PROJECT_ENVIRONMENT` at `PLUGIN_DATA` so Python bytecode caches and uv environments stay out of the integrity-checked bundle; a plugin can override either through its own `env`. Keep every file the server writes under `${PLUGIN_DATA}`: anything left in the plugin root changes the digest and disables the plugin at the next start.
-- **Credentials.** Use `${VARIABLE}` placeholders, never literal secrets. Missing values can be entered at install time with a masked prompt (skipped with `--yes`) and are stored in `auth.json`; the environment is the fallback. A plugin whose credentials are missing stays installed but its MCP servers stay disabled until configured. HTTP servers needing OAuth use an explicit login: `fuckyourcli mcp login <plugin>--<server>` (see [MCP servers](#mcp-servers)).
+- **Credentials.** Use `${VARIABLE}` placeholders, never literal secrets. Missing values can be entered at install time with a masked prompt (skipped with `--yes`) and are stored in `auth.json`; the environment is the fallback. A plugin whose credentials are missing stays installed but its MCP servers stay disabled until configured. HTTP servers needing OAuth use an explicit login: `fyc mcp login <plugin>--<server>` (see [MCP servers](#mcp-servers)).
 - **Not supported:** installation scripts, hooks, host-specific MCP extensions, legacy Codex/Claude manifests and marketplace catalogs.
 
 ## Runtime Files
@@ -789,8 +789,8 @@ fuckyourcli add ./my-plugin --replace
 | `<config dir>/PREFERENCES.txt` | Global user preferences loaded into the system prompt. |
 | `<config dir>/SYSTEM_PROMPT.txt` | User-editable base system prompt (persona) with `${VAR}` placeholders. |
 | `<config dir>/skills/`, `~/.agents/skills/`, `~/.claude/skills/`, `[root]/.claude/skills/`, `[root]/.fyc/skills/`, `[root]/.agents/skills/` | Installed skills. `[root]` is every allowed root, the primary one first. |
-| `<config dir>/models.json` | The models.dev catalog. `fuckyourcli models update` overwrites the installed copy; `./update_catalog.sh` refreshes the bundled `models/catalog.json` for releases. The installers copy the bundled catalog here. Missing/empty is fine: `/reasoning` simply shows no catalog line. |
-| `<config dir>/plugins.json` | Approval records for installed plugins (scope, path, SHA-256 digest of every file). Written by `fuckyourcli add`; see [Plugins](#plugins-fuckyourcli-add). |
+| `<config dir>/models.json` | The models.dev catalog. `fyc models update` overwrites the installed copy; `./update_catalog.sh` refreshes the bundled `models/catalog.json` for releases. The installers copy the bundled catalog here. Missing/empty is fine: `/reasoning` simply shows no catalog line. |
+| `<config dir>/plugins.json` | Approval records for installed plugins (scope, path, SHA-256 digest of every file). Written by `fyc add`; see [Plugins](#plugins-fyc-add). |
 | `<config dir>/plugins/` · `[root]/.fyc/plugins/` | Installed plugin bundles (global and project scope). Integrity-checked at startup; never edited in place. |
 | `<config dir>/plugin-data/<scope>/<name>/` | Mutable per-plugin data (`PLUGIN_DATA`): credentials-adjacent state, redirected Python bytecode caches and uv environments. Outside the integrity-checked bundle. |
 | `${XDG_CACHE_HOME:-~/.cache}/fyc/codex-version.json` | Stable upstream Codex compatibility version and last successful check; uses the platform cache directory (`FYC_CACHE_DIR` override), with atomic writes and `.bak` recovery. |
@@ -804,7 +804,7 @@ fuckyourcli add ./my-plugin --replace
 | `${XDG_CACHE_HOME:-~/.cache}/fyc/logs/<session-id>/events.jsonl` | One diagnostic stream per conversation, shared by its main agent, sub-agents and compaction requests. Resuming appends to the same stream. |
 | `${XDG_CACHE_HOME:-~/.cache}/fyc/usage.json` | Per-day token totals behind `/usage` (requests, input, output, cache read/write; never prompts, responses or cost). It lives outside the conversation logs so the all-time and monthly figures survive log pruning and deleted sessions; when missing or corrupt it is rebuilt from the logs still on disk. |
 | `${XDG_CACHE_HOME:-~/.cache}/fyc/logs/<session-id>/responses/<request-id>.json` | Normalized response dumps, only when `FYC_LOG_DEBUG=1`; not raw HTTP payloads. |
-| `%ProgramData%\fyc\runner\fuckyourcli.exe` *(Windows)* | Read+execute copy of the binary the sandbox runs as its runner; installed by `fuckyourcli sandbox setup`, removed by `fuckyourcli sandbox reset`. |
+| `%ProgramData%\fyc\runner\fyc.exe` *(Windows)* | Read+execute copy of the binary the sandbox runs as its runner; installed by `fyc sandbox setup`, removed by `fyc sandbox reset`. |
 | `%USERPROFILE%\.fyc\.sandbox\` *(Windows)* | Sandbox setup marker (`setup.json`) and setup log; `%USERPROFILE%\.fyc\.sandbox-secrets\sandbox_users.json` holds the DPAPI-protected credentials. |
 
 Application cache directories also use `fyc`: `~/.cache/fyc` on Linux, `~/Library/Caches/fyc` on macOS and `%LOCALAPPDATA%\fyc` on Windows. `FYC_CACHE_DIR` overrides the cache directory on every platform; Linux also honours an absolute `XDG_CACHE_HOME`. Shared skills and prompt history remain home-relative.
@@ -817,18 +817,18 @@ Every provider round trip emits `request_started` and `request_finished` or `req
 
 The session identity is allocated before the first request. A resumed TUI conversation keeps that identity; a new chat gets a new directory. AG-UI uses a stable, filesystem-safe identity derived from the workspace and thread ID, including after server restarts. Sub-agents inherit their parent's conversation and add their own agent ID.
 
-By default no prompt, response text, reasoning, tool arguments, HTTP headers or URLs are written to diagnostic logs. For troubleshooting, start with `FYC_LOG_DEBUG=1 fuckyourcli` (PowerShell: `$env:FYC_LOG_DEBUG='1'`). Debug dumps contain normalized response text/reasoning/tool calls, not requests or HTTP frames; opaque reasoning state/signatures are excluded. Active provider credentials and sensitive argument keys are redacted, but **arbitrary secrets in free text cannot be reliably detected**: review dumps before sharing them. Log directories/files are created with owner-only permissions (0700/0600 on Unix).
+By default no prompt, response text, reasoning, tool arguments, HTTP headers or URLs are written to diagnostic logs. For troubleshooting, start with `FYC_LOG_DEBUG=1 fyc` (PowerShell: `$env:FYC_LOG_DEBUG='1'`). Debug dumps contain normalized response text/reasoning/tool calls, not requests or HTTP frames; opaque reasoning state/signatures are excluded. Active provider credentials and sensitive argument keys are redacted, but **arbitrary secrets in free text cannot be reliably detected**: review dumps before sharing them. Log directories/files are created with owner-only permissions (0700/0600 on Unix).
 
 Retention prunes entire inactive conversation directories, oldest first: 30 days since the last activity or 100 MiB total. Scans run after provider requests, at most once every five minutes per log root; `logs/.retention` stores the timestamp shared across processes and restarts. The size limit can temporarily be exceeded between scans or while provider requests are active; live requests are protected across processes. Deleting/pruning a saved TUI session also removes its log set (best effort; an active set is preserved). Logging failures are reported without aborting provider calls; root-lock contention waits are capped at two seconds per acquisition. Historical flat `response_*.json` files are left untouched: their conversation cannot be reconstructed reliably, and they are not counted by the new retention policy; remove them manually if no longer needed.
 
 ## AG-UI backend
 
-`fuckyourcli serve` exposes the agent over HTTP as an [AG-UI](https://docs.ag-ui.com/introduction) backend: a `POST` with a `RunAgentInput` body returns a `text/event-stream` of AG-UI events (`RUN_STARTED → TEXT_MESSAGE_* → TOOL_CALL_* → TOOL_CALL_RESULT → RUN_FINISHED`/`RUN_ERROR`). The provider/tool loop, the system prompt, and the tool set are the same as the interactive CLI — only the output sink changes (SSE instead of the terminal UI). 
+`fyc serve` exposes the agent over HTTP as an [AG-UI](https://docs.ag-ui.com/introduction) backend: a `POST` with a `RunAgentInput` body returns a `text/event-stream` of AG-UI events (`RUN_STARTED → TEXT_MESSAGE_* → TOOL_CALL_* → TOOL_CALL_RESULT → RUN_FINISHED`/`RUN_ERROR`). The provider/tool loop, the system prompt, and the tool set are the same as the interactive CLI — only the output sink changes (SSE instead of the terminal UI). 
 
 ```bash
-fuckyourcli serve --addr 127.0.0.1:8787 --token <secret>
+fyc serve --addr 127.0.0.1:8787 --token <secret>
 # or, preferred (the token does not show up in `ps`):
-FYC_AGUI_TOKEN=<secret> fuckyourcli serve
+FYC_AGUI_TOKEN=<secret> fyc serve
 ```
 
 | Flag | Default | Purpose |
@@ -857,16 +857,16 @@ Behaviour notes:
 - `questionary` is hidden from the model in server sessions, and `computer`/`spawn_subagents` stay disabled by default. With `--hitl=false` nothing that requires a confirmation is executed under the default `--permissions deny`; with the default `--hitl=true` the client is asked first (see below).
 - Tool hooks, if configured, run on **every** HTTP request's tool calls.
 - Every event carries the ids the AG-UI schemas require: `messageId` on text and reasoning events (`REASONING_START`/`REASONING_END` included) and on `TOOL_CALL_RESULT`, `toolCallId` on the `TOOL_CALL_*` events, `id` + `content` on every `MESSAGES_SNAPSHOT` message. A client that validates the stream with `@ag-ui/core` rejects the whole run when one of them is missing.
-- Every run autosaves the conversation into the workspace chat store — the same `sessions/` documents `/sessions` lists — so a conversation started over HTTP is visible in the terminal and vice versa. The thread id doubles as the session id when it already has that shape (timestamp, dash, hex); any other id is mapped to one, so a client that knows a session id can resume it by using it as `threadId`: the history is rebuilt from the store and the next message continues the same document. `fuckyourcli sessions list --json` and `sessions show <id> --json` expose that store to a client.
+- Every run autosaves the conversation into the workspace chat store — the same `sessions/` documents `/sessions` lists — so a conversation started over HTTP is visible in the terminal and vice versa. The thread id doubles as the session id when it already has that shape (timestamp, dash, hex); any other id is mapped to one, so a client that knows a session id can resume it by using it as `threadId`: the history is rebuilt from the store and the next message continues the same document. `fyc sessions list --json` and `sessions show <id> --json` expose that store to a client.
 - A run may ask for a **retry** through `forwardedProps:{"retry":true}`: it carries no messages, and the backend samples the turn that is already in the history again instead of appending anything, so a failed turn is never duplicated and no completed tool runs twice.
-- Threads live in memory by default; pass `--state-dir <dir>` to persist each thread (conversation, `seeded` flag, open interrupts and "remember" grants) as one versioned, atomically-written JSON file per thread. With a state directory, a thread suspended by an interrupt can be resumed after a `fuckyourcli serve` restart: its open interrupts are reloaded on the next run of that thread, and interrupts whose TTL elapsed while the process was down are dropped.
+- Threads live in memory by default; pass `--state-dir <dir>` to persist each thread (conversation, `seeded` flag, open interrupts and "remember" grants) as one versioned, atomically-written JSON file per thread. With a state directory, a thread suspended by an interrupt can be resumed after a `fyc serve` restart: its open interrupts are reloaded on the next run of that thread, and interrupts whose TTL elapsed while the process was down are dropped.
 
 Per-run model selection (`forwardedProps`):
 
 - AG-UI has no `model` field, and its `forwardedProps` is the standard channel for application-specific parameters ("passed through to the agent untouched"). fyc reads `{"kind","provider","model"}` from it: `kind` is the provider list (`gemini`, `codex`, `openai`, `responses`, `anthropic`), `provider` the entry name inside it, `model` the model id. The same object carries `retry:true` for a run that re-samples the conversation instead of taking new input.
 - The choice is resolved against the same lists the CLI uses and applied to **that run only**: concurrent threads keep their own model, and the next run without `forwardedProps` is back on the process default. Nothing is written to `config.json`.
 - A model alone keeps the provider that is active now; a provider that is not configured (or a name that appears in more than one list) fails the run with `RUN_ERROR` instead of reaching the provider. An unknown model id is the provider's own error.
-- `fuckyourcli models list --json` prints the configured pairs (`{"active":{…},"providers":[{kind,provider,model}]}`), so a client can offer exactly what the backend can resolve without reading `config.json`. `models list --kind <kind> --provider <name> --json` prints the models that one provider offers (`{"models":[…]}`), fetched from its endpoint and falling back to the configured model when it cannot be reached.
+- `fyc models list --json` prints the configured pairs (`{"active":{…},"providers":[{kind,provider,model}]}`), so a client can offer exactly what the backend can resolve without reading `config.json`. `models list --kind <kind> --provider <name> --json` prints the models that one provider offers (`{"models":[…]}`), fetched from its endpoint and falling back to the configured model when it cannot be reached.
 
 Token accounting (`usage`):
 
@@ -910,7 +910,7 @@ curl -N http://127.0.0.1:8787/ \
 | `sessionstore.go` | Per-workspace multi-session chat store: `index.json` + `sessions/<id>.json` + `blobs/<sha256>`, per-turn autosave, image blobs, legacy `chat.json` migration, session pruning and orphan-blob GC. |
 | `sessionui.go` | Session manager behind `/sessions`, plus the startup selector: switch, new, rename, bulk delete (multi-select) and relative-time labels. |
 | `statusbar.go` | Status-bar hook wiring: the per-turn and periodic refresh, and pushing the line to the status bar through the optional `types.StatusLineSink`. |
-| `updater/`, `update_cmd.go` | `fuckyourcli status` / `fuckyourcli update`: public release lookup and asset download through the GitHub API without authentication, SHA-256 verification against `checksums.txt`, and in-place binary replacement. |
+| `updater/`, `update_cmd.go` | `fyc status` / `fyc update`: public release lookup and asset download through the GitHub API without authentication, SHA-256 verification against `checksums.txt`, and in-place binary replacement. |
 | `streaming.go` | Provider dispatch and streaming/tool-call loops. |
 | `tokens.go` | Local token estimation (text, messages, images, tool schemas) used for the compaction threshold. |
 | `usage_cmd.go` | `/usage`: all-time, monthly and session token usage (no cost), read from `logger`'s usage ledger and the conversation's event stream. |
@@ -933,11 +933,11 @@ curl -N http://127.0.0.1:8787/ \
 | `tools/agentsmd.go` | Resolves the AGENTS.md instruction chain (root→cwd, per-level precedence, byte budget) and renders the `<project_context>` block injected into the system prompt. |
 | `providers/` | Gemini, OpenAI-compatible Chat Completions, OpenAI Responses-compatible, Anthropic, and Codex provider clients. |
 | `reasoning/` | Provider-independent thinking intent and its translation into per-transport wire fields (built-in tables + host/name heuristics), plus the wizard helpers that decide which modes a resolved profile can express and preview the resulting request fields. |
-| `models/` | models.dev catalog, stored as a standalone JSON file (`<config dir>/models.json`, never embedded); installed copy refreshed with `fuckyourcli models update`, bundled copy with `./update_catalog.sh`; informational, shown by `/reasoning`. |
+| `models/` | models.dev catalog, stored as a standalone JSON file (`<config dir>/models.json`, never embedded); installed copy refreshed with `fyc models update`, bundled copy with `./update_catalog.sh`; informational, shown by `/reasoning`. |
 | `tools/` | Tool execution, pre/post tool hooks, path validation, ignore handling, sandboxing, anchored edits, grep, skills, sub-agents, LSP, file operations. |
 | `tools/status_hook.go` | Status-bar hook runner: runs the configured command, keeps the last useful value on failure, and opts secrets in through `FYC_API_KEY`. |
 | `tools/git_*.go` | Git tools: executor (argv/env/timeout/redaction), repository detection, pathspec/ref validation, read/write/network/destructive tools, permission prompts, sub-agent policy (`subagents_policy.go`). |
-| `tools/sandbox_users_windows.go`, `tools/sandbox_runner_windows.go` | Windows dedicated-user sandbox: the elevated setup (`fuckyourcli sandbox setup` — the `FycSandbox` account, DPAPI credentials, and the read+execute runner copy under `%ProgramData%`) and the runtime half (launcher + `__sandbox-runner` + named-pipe IPC). |
+| `tools/sandbox_users_windows.go`, `tools/sandbox_runner_windows.go` | Windows dedicated-user sandbox: the elevated setup (`fyc sandbox setup` — the `FycSandbox` account, DPAPI credentials, and the read+execute runner copy under `%ProgramData%`) and the runtime half (launcher + `__sandbox-runner` + named-pipe IPC). |
 | `mcp/` | MCP manager, transports, tools, resources, reconnect handling. |
 | `crawl/` | HTTP-first bounded document fetching (`fetch.go`), dedicated HTML/Markdown and PDF extraction (`extract.go`, `pdf.go`), structured engine-specific SERPs (`search.go`), cancellable/coalesced cache (`resultcache.go`), browser lifecycle/rendering (`browser.go`), DNS-pinned policy and browser proxy (`security.go`, `proxy.go`), document windows/outline/find (`paging.go`), link cleanup (`markdown.go`) and browser discovery/profile (`crawl.go`, `profile.go`). |
 | `modes/` | Plan, Debug, Deep Research, and Tutorial mode definitions. |
@@ -955,7 +955,7 @@ curl -N http://127.0.0.1:8787/ \
 
 ## Security Model
 
-`fuckyourcli` is designed to reduce accidental damage while still allowing useful automation:
+`fyc` is designed to reduce accidental damage while still allowing useful automation:
 
 - Built-in file tools validate paths against the startup working directory and, when `/cd` added more, against every allowed root. Relative paths always resolve against the startup directory: an extra root is reachable by absolute path only.
 - Traversal outside the allowed roots is rejected. The filesystem root, the whole home directory, fyc's own configuration directory and any folder that contains them (`/home`, `/Users`, `~/.config`) are refused as extra roots.
@@ -969,18 +969,18 @@ curl -N http://127.0.0.1:8787/ \
 - The sandboxed `sh` injects `GOFLAGS=-buildvcs=false` automatically — the sandbox masks `.git`, so Go's VCS stamping would otherwise fail — but only when the system Go is 1.18 or newer; it is skipped for older Go (which has no such flag).
 - Values loaded from the project `.env` are redacted from tool output.
 - `web_search` blocks non-public/metadata destinations by default in both its DNS-pinned HTTP path and the browser's validating proxy, including redirect hops and subresources. Only trusted local-development users should opt in to `crawl.allow_private_networks`. Browser web security/site isolation remain enabled; Chromium sandboxing is enabled except for Linux root or the explicit `crawl.disable_sandbox` container override. The browser remains outside the `sh` sandbox. HTTP research stays available without a browser.
-- Linux command sandboxing uses `bwrap`; macOS uses `sandbox-exec`. Network egress control is currently unavailable on all platforms, including Linux and macOS, but is planned for future releases. On Windows the sandbox runs every command as a **dedicated local account** (`FycSandbox` in `FycSandboxUsers`) created by a one-time elevated `fuckyourcli sandbox setup`: a launcher starts a runner as that account (`CreateProcessWithLogonW`), which mints the `WRITE_RESTRICTED` restricted token (`CreateRestrictedToken`) and runs `cmd.exe` with a workspace-scoped allow-list. Reads of the real user's profile are denied by **identity** (no ACE is planted), and the runner is a read+execute copy of the binary under `%ProgramData%\fyc\runner` whose hash the setup records. The AppContainer engine was removed. See [**Windows sandbox**](#windows-sandbox) below for the full rationale and measurements.
+- Linux command sandboxing uses `bwrap`; macOS uses `sandbox-exec`. Network egress control is currently unavailable on all platforms, including Linux and macOS, but is planned for future releases. On Windows the sandbox runs every command as a **dedicated local account** (`FycSandbox` in `FycSandboxUsers`) created by a one-time elevated `fyc sandbox setup`: a launcher starts a runner as that account (`CreateProcessWithLogonW`), which mints the `WRITE_RESTRICTED` restricted token (`CreateRestrictedToken`) and runs `cmd.exe` with a workspace-scoped allow-list. Reads of the real user's profile are denied by **identity** (no ACE is planted), and the runner is a read+execute copy of the binary under `%ProgramData%\fyc\runner` whose hash the setup records. The AppContainer engine was removed. See [**Windows sandbox**](#windows-sandbox) below for the full rationale and measurements.
 - **GPU in the Linux sandbox (default on).** The `bwrap` sandbox binds the host GPU nodes (`/dev/dri/renderD*`, `/dev/nvidia*`, `/dev/kfd`) so CUDA, Vulkan, OpenCL and ROCm work inside `sh`; display nodes (`/dev/dri/card*`) and `/sys` are never exposed. This widens the kernel attack surface (GPU driver ioctls) reachable by sandboxed commands. For the strictest isolation set `"sandbox": {"gpu": false}` in `config.json` (or CLI Settings → *Sandbox GPU*). The *See details* pane of the `sh` prompt lists the GPU nodes actually exposed. No effect on macOS (IOKit is already allowed) and Windows.
 - **Tool hooks run unsandboxed** on the host: only configure commands you trust.
 - **The status-bar hook runs unsandboxed** too and is likewise inaccessible to the agent; the active API key/token reaches its command **only** when *Include API keys/tokens* is enabled for that hook; by default the secret is never exported.
 - MCP tool calls require confirmation unless auto mode is enabled.
-- **`fuckyourcli serve` requires a bearer token** (constant-time comparison), binds to `localhost` by default, and never grants anything on its own: with the default `--permissions deny` and no answer to a human-in-the-loop request (timeout, disconnect, or an interrupt that is never resumed) the tool is denied. The server never writes permission grants to `config.json` — "remember" decisions live in the broker, per thread. The restricted root is still the server's working directory.
+- **`fyc serve` requires a bearer token** (constant-time comparison), binds to `localhost` by default, and never grants anything on its own: with the default `--permissions deny` and no answer to a human-in-the-loop request (timeout, disconnect, or an interrupt that is never resumed) the tool is denied. The server never writes permission grants to `config.json` — "remember" decisions live in the broker, per thread. The restricted root is still the server's working directory.
 
-Auto mode (`fuckyourcli auto`, `/auto on`, or `Ctrl+O`) disables confirmation prompts for the session. Use it only in trusted directories with trusted providers.
+Auto mode (`fyc auto`, `/auto on`, or `Ctrl+O`) disables confirmation prompts for the session. Use it only in trusted directories with trusted providers.
 
 ### Windows sandbox
 
-The dedicated-user engine is implemented and active by default once the one-time setup has run (`fuckyourcli sandbox setup`, which raises UAC); without it `sh` keeps the older restricted-token engine. Measured state:
+The dedicated-user engine is implemented and active by default once the one-time setup has run (`fyc sandbox setup`, which raises UAC); without it `sh` keeps the older restricted-token engine. Measured state:
 
 | | Status |
 | --- | --- |
@@ -1001,7 +1001,7 @@ Command syntax: `sh` runs commands through `cmd.exe` (no `;`, `printf`, `ls` or 
 Build a local check binary:
 
 ```bash
-go build -buildvcs=false -o /tmp/fuckyourcli-check .
+go build -buildvcs=false -o /tmp/fyc-check .
 ```
 
 Run tests:

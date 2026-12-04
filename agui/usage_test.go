@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 // usageRunner reports one model call's accounting, the way the chat loop does.

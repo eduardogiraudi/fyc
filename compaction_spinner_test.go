@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/config"
-	"fuckyourcli/types"
-	"fuckyourcli/ui"
+	"fyc/config"
+	"fyc/types"
+	"fyc/ui"
 
 	tea "github.com/charmbracelet/bubbletea"
 )

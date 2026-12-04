@@ -3,7 +3,7 @@ package ui
 import (
 	"bytes"
 	"fmt"
-	"fuckyourcli/internal/mentions"
+	"fyc/internal/mentions"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"golang.org/x/term"

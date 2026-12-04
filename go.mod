@@ -1,4 +1,4 @@
-module fuckyourcli
+module fyc
 
 go 1.25.0
 

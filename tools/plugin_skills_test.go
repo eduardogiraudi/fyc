@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/plugins"
+	"fyc/plugins"
 )
 
 func TestInstalledPluginSkillDiscoveryAndReads(t *testing.T) {

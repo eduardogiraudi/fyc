@@ -23,7 +23,7 @@ import (
 	"strings"
 	"unsafe"
 
-	"fuckyourcli/store"
+	"fyc/store"
 	"golang.org/x/sys/windows"
 )
 

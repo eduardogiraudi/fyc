@@ -3,8 +3,8 @@ package main
 import (
 	"context"
 
-	"fuckyourcli/tools"
-	"fuckyourcli/types"
+	"fyc/tools"
+	"fyc/types"
 )
 
 // newWorkspaceForTest builds the resolved workspace a session would hold.

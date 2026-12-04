@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 // /init must never write the file itself: it returns the task for the model and

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"fuckyourcli/internal/mentions"
-	"fuckyourcli/types"
+	"fyc/internal/mentions"
+	"fyc/types"
 )
 
 const MaxPromptFileBytes = 256 << 10

@@ -11,8 +11,8 @@ import (
 	"sync"
 	"testing"
 
-	"fuckyourcli/reasoning"
-	"fuckyourcli/types"
+	"fyc/reasoning"
+	"fyc/types"
 )
 
 // replayBlob is the fake encrypted reasoning state the mock server hands out.

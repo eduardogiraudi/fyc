@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 // These tests pin down the "turn looks finished but nothing happened" bug: a

@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"fuckyourcli/store"
+	"fyc/store"
 )
 
 const (

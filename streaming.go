@@ -3,12 +3,12 @@ package main
 
 import (
 	"fmt"
-	"fuckyourcli/agui"
-	"fuckyourcli/config"
-	"fuckyourcli/providers"
-	"fuckyourcli/tools"
-	"fuckyourcli/types"
-	"fuckyourcli/ui"
+	"fyc/agui"
+	"fyc/config"
+	"fyc/providers"
+	"fyc/tools"
+	"fyc/types"
+	"fyc/ui"
 	"strings"
 )
 
@@ -54,7 +54,7 @@ func streamProviderChat(s *ChatSession, opts streamOptions) {
 
 	provider, err := buildProvider(cfg, s)
 	if err != nil {
-		sinkLine(sink, ui.InfoStyle.Render(err.Error()+". Please run 'fuckyourcli config' to configure."))
+		sinkLine(sink, ui.InfoStyle.Render(err.Error()+". Please run 'fyc config' to configure."))
 		return
 	}
 

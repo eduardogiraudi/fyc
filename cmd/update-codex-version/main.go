@@ -8,8 +8,8 @@ import (
 	"os"
 	"strings"
 
-	"fuckyourcli/codexversion"
-	"fuckyourcli/store"
+	"fyc/codexversion"
+	"fyc/store"
 )
 
 func main() {

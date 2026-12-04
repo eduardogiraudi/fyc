@@ -4,7 +4,7 @@ import (
 	"strings"
 	"sync"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 // CaptureSink collects the text a command prints and forwards everything else

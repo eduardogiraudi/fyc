@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/store"
+	"fyc/store"
 )
 
 func testResolver(t *testing.T) (*Resolver, *time.Time, *int) {

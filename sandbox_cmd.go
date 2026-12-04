@@ -5,10 +5,10 @@ import (
 	"os"
 	"strings"
 
-	"fuckyourcli/tools"
+	"fyc/tools"
 )
 
-// runSandboxCommand implements `fuckyourcli sandbox <setup|status|reset>`
+// runSandboxCommand implements `fyc sandbox <setup|status|reset>`
 // It is a plain CLI surface — it does not enter
 // the chat — so the one-time elevated setup is reachable without the TUI.
 func runSandboxCommand(args []string) error {
@@ -34,9 +34,9 @@ func runSandboxCommand(args []string) error {
 
 func printSandboxUsage() {
 	fmt.Println("Usage:")
-	fmt.Println("  fuckyourcli sandbox setup [--dry-run] [--force] [--workspace DIR]")
-	fmt.Println("  fuckyourcli sandbox status")
-	fmt.Println("  fuckyourcli sandbox reset")
+	fmt.Println("  fyc sandbox setup [--dry-run] [--force] [--workspace DIR]")
+	fmt.Println("  fyc sandbox status")
+	fmt.Println("  fyc sandbox reset")
 	fmt.Println()
 	fmt.Println("The dedicated-user sandbox (Windows): a one-time elevated setup that creates a")
 	fmt.Println("local account and protects its credentials with DPAPI. It plants no ACE: reads")
@@ -124,7 +124,7 @@ func runSandboxStatus() error {
 		fmt.Println("  error: " + st.Err)
 	}
 	if !st.Ready {
-		fmt.Println("  hint: run `fuckyourcli sandbox setup` (raises UAC once)")
+		fmt.Println("  hint: run `fyc sandbox setup` (raises UAC once)")
 	}
 	return nil
 }

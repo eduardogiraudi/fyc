@@ -11,9 +11,9 @@ package tools
 // process cannot mint a token for another user on its own, so the command is
 // started along the documented logon path:
 //
-//	fuckyourcli.exe (real user)
+//	fyc.exe (real user)
 //	  └─ CreateProcessWithLogonW(FycSandbox, LOGON_WITH_PROFILE)        ← launcher
-//	       └─ fuckyourcli.exe __sandbox-runner --pipe-in=… --pipe-out=… ← runner
+//	       └─ fyc.exe __sandbox-runner --pipe-in=… --pipe-out=… ← runner
 //	            └─ CreateProcessAsUser(restricted token, from the runner's OWN token)
 //	                 └─ cmd.exe /d /s /c <cmd>                       ← the command
 //
@@ -353,13 +353,13 @@ func sandboxRunnerReady() bool {
 func runnerBinaryForLaunch() (string, error) {
 	m, ok := sbxReadMarker()
 	if !ok || m.RunnerPath == "" || m.RunnerHash == "" {
-		return "", errors.New("sandbox: the dedicated-user setup has no runner binary — run `fuckyourcli sandbox setup`")
+		return "", errors.New("sandbox: the dedicated-user setup has no runner binary — run `fyc sandbox setup`")
 	}
 	if !pathExists(m.RunnerPath) {
-		return "", fmt.Errorf("sandbox: runner binary %s is missing — run `fuckyourcli sandbox setup`", m.RunnerPath)
+		return "", fmt.Errorf("sandbox: runner binary %s is missing — run `fyc sandbox setup`", m.RunnerPath)
 	}
 	if !runnerUpToDate(m) {
-		return "", errors.New("sandbox: the binary changed since setup — run `fuckyourcli sandbox setup`")
+		return "", errors.New("sandbox: the binary changed since setup — run `fyc sandbox setup`")
 	}
 	return m.RunnerPath, nil
 }

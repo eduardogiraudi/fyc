@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"fuckyourcli/store"
+	"fyc/store"
 )
 
 // getRoot opens an os.Root for the restricted root directory (traversal-safe).

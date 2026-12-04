@@ -9,8 +9,8 @@ import (
 	"testing"
 	"unicode/utf16"
 
-	"fuckyourcli/config"
-	"fuckyourcli/types"
+	"fyc/config"
+	"fyc/types"
 )
 
 // hookCmd returns a hook command written in the platform shell's syntax (sh -c

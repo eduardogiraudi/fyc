@@ -133,7 +133,7 @@ func TestReleaseVersionTemplate(t *testing.T) {
 		}
 		want := "-s -w -X main.version=1.0.0"
 		if version := env["CODEX_VERSION"]; version != "" {
-			want += " -X fuckyourcli/codexversion.BuildVersion=" + version
+			want += " -X fyc/codexversion.BuildVersion=" + version
 		}
 		if out.String() != want {
 			t.Fatalf("release flags = %q, want %q", out.String(), want)

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/plugins"
+	"fyc/plugins"
 )
 
 func TestAddOptions(t *testing.T) {

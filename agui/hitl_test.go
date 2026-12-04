@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 // syncBuffer is an io.Writer safe to read while another goroutine (the parked

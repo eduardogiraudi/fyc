@@ -12,10 +12,10 @@ import (
 	"fmt"
 	"strings"
 
-	"fuckyourcli/config"
-	"fuckyourcli/logger"
-	"fuckyourcli/providers"
-	"fuckyourcli/types"
+	"fyc/config"
+	"fyc/logger"
+	"fyc/providers"
+	"fyc/types"
 )
 
 // compactionAttempt records one summarization request that failed.

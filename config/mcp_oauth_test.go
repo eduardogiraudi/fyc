@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"fuckyourcli/mcpauth"
-	"fuckyourcli/types"
+	"fyc/mcpauth"
+	"fyc/types"
 )
 
 func TestMCPOAuthStoreIsolationAndCorruption(t *testing.T) {

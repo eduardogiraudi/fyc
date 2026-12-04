@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 func requestWith(t *testing.T, ctx context.Context, meta Metadata, result *types.StreamResult) {

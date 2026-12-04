@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 type diffCraftTracker struct {

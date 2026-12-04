@@ -11,9 +11,9 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"fuckyourcli/config"
-	"fuckyourcli/providers"
-	"fuckyourcli/types"
+	"fyc/config"
+	"fyc/providers"
+	"fyc/types"
 )
 
 // fakeChatServer is a Chat Completions endpoint whose behaviour is switchable

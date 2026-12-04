@@ -5,9 +5,9 @@ import (
 	"sync"
 	"time"
 
-	"fuckyourcli/config"
-	"fuckyourcli/tools"
-	"fuckyourcli/types"
+	"fyc/config"
+	"fyc/tools"
+	"fyc/types"
 )
 
 // statusHookRunner remembers the last useful status-bar hook value, keyed by

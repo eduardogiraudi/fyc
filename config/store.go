@@ -3,8 +3,8 @@ package config
 import (
 	"strings"
 
-	"fuckyourcli/reasoning"
-	"fuckyourcli/types"
+	"fyc/reasoning"
+	"fyc/types"
 )
 
 // DefaultCompactionThreshold is the context size (in tokens) above which

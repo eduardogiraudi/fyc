@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"fuckyourcli/config"
+	"fyc/config"
 )
 
 // agentsMDOverrideName is the highest-precedence instruction file at any level:

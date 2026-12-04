@@ -13,7 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 // read_media reads an image file from the workspace and returns it as an image

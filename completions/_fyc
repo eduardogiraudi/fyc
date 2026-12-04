@@ -1,8 +1,8 @@
-#compdef fuckyourcli
-# fuckyourcli — zsh completion. Installed by setup.sh / install_mac.sh.
+#compdef fyc
+# fyc — zsh completion. Installed by setup.sh / install_mac.sh.
 # ~/.zsh/completions is not in $fpath by default: the installer registers it in ~/.zshrc.
 
-_fuckyourcli() {
+_fyc() {
     local -a main_commands global_flags serve_flags
     main_commands=(config auto serve sandbox status update models add mcp)
     global_flags=(--help --version --hash)
@@ -30,4 +30,4 @@ _fuckyourcli() {
         *)       _values 'flag' --help --version --hash ;;
     esac
 }
-_fuckyourcli "$@"
+_fyc "$@"

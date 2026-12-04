@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"fuckyourcli/store"
+	"fyc/store"
 )
 
 // standardAllowedDirs builds standard RW/RO lists from home/cache/tmp.

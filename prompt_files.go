@@ -6,10 +6,10 @@ import (
 	"strconv"
 	"strings"
 
-	"fuckyourcli/config"
-	"fuckyourcli/internal/mentions"
-	"fuckyourcli/tools"
-	"fuckyourcli/types"
+	"fyc/config"
+	"fyc/internal/mentions"
+	"fyc/tools"
+	"fyc/types"
 )
 
 const maxPromptFiles = 8

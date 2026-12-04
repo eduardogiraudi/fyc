@@ -10,12 +10,12 @@ import (
 	"strings"
 	"time"
 
-	"fuckyourcli/config"
-	"fuckyourcli/plugins"
-	"fuckyourcli/ui"
+	"fyc/config"
+	"fyc/plugins"
+	"fyc/ui"
 )
 
-const addUsage = `Usage: fuckyourcli add <source> [--project|--global] [--ref REF] [--subdir PATH] [--replace] [--yes]
+const addUsage = `Usage: fyc add <source> [--project|--global] [--ref REF] [--subdir PATH] [--replace] [--yes]
 
 Sources: local plugin directory, owner/repo, GitHub repository URL, HTTPS ZIP URL.
 Default scope: current project. GitHub defaults to its default branch (HEAD).

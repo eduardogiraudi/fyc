@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/store"
+	"fyc/store"
 )
 
 // compactorTestConfig builds a configuration with one entry per provider list.

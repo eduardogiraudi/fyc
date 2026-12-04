@@ -2,7 +2,7 @@
 // stored as a standalone JSON file, never embedded in the binary. Only the
 // fields fyc needs for reasoning management are modelled; the rest is ignored.
 //
-// The file lives at Path (the config directory). `fuckyourcli models update`
+// The file lives at Path (the config directory). `fyc models update`
 // overwrites it in place; the copy shipped with a release is installed by
 // setup.sh / setup.ps1 / install.sh / install.ps1.
 package models

@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/reasoning"
-	"fuckyourcli/types"
+	"fyc/reasoning"
+	"fyc/types"
 )
 
 func TestStreamChatTemperaturePolicy(t *testing.T) {

@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 func TestMessagesFromInputDropsSystemAndMapsRoles(t *testing.T) {

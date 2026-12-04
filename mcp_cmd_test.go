@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 func TestMCPCommandValidation(t *testing.T) {

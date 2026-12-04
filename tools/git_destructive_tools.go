@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"fuckyourcli/config"
+	"fyc/config"
 )
 
 // ── destructive git tools (disabled by default) ──────────────────────────────

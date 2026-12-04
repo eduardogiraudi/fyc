@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/config"
-	"fuckyourcli/store"
-	"fuckyourcli/tools"
-	"fuckyourcli/types"
+	"fyc/config"
+	"fyc/store"
+	"fyc/tools"
+	"fyc/types"
 )
 
 func undoHistory() []types.Message {

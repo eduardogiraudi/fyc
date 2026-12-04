@@ -5,10 +5,10 @@ import (
 	"sort"
 	"strings"
 
-	"fuckyourcli/config"
-	"fuckyourcli/providers"
-	"fuckyourcli/tools"
-	"fuckyourcli/types"
+	"fyc/config"
+	"fyc/providers"
+	"fyc/tools"
+	"fyc/types"
 )
 
 func init() {

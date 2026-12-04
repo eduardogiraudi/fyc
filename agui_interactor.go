@@ -24,9 +24,9 @@ import (
 	"errors"
 	"strings"
 
-	"fuckyourcli/agui"
-	"fuckyourcli/tools"
-	"fuckyourcli/types"
+	"fyc/agui"
+	"fyc/tools"
+	"fyc/types"
 )
 
 // hitlInteractor implements tools.Interactor on top of the AG-UI broker.

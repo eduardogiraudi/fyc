@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 // RunAgentInput is the request body of POST /.
@@ -109,7 +109,7 @@ type contentPart struct {
 // MessagesFromInput converts the AG-UI conversation history into the internal
 // message representation.
 //
-// `system`/`developer` messages are dropped: the fuckyourcli system prompt is
+// `system`/`developer` messages are dropped: the fyc system prompt is
 // authoritative (see README §AG-UI). Unparseable tool-call arguments are kept
 // verbatim in ArgumentsRaw.
 func MessagesFromInput(in []InputMessage) []types.Message {

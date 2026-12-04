@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/config"
+	"fyc/config"
 )
 
 // TestApplyReasoningFieldEdit pins the mapping between a typed row value and the

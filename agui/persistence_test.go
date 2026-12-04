@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 func TestFileStoreRoundTrip(t *testing.T) {

@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"fuckyourcli/config"
-	"fuckyourcli/ui"
+	"fyc/config"
+	"fyc/ui"
 )
 
 // ── local write git tools (disabled by default) ──────────────────────────────

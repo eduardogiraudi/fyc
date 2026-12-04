@@ -2,7 +2,7 @@ package config
 
 import (
 	"encoding/json"
-	"fuckyourcli/store"
+	"fyc/store"
 	"os"
 	"path/filepath"
 	"strconv"

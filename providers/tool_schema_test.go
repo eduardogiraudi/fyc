@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 // richMCPTool mirrors what a pydantic/FastMCP server publishes: a nullable

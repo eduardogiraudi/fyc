@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/config"
+	"fyc/config"
 
 	"github.com/charmbracelet/x/ansi"
 )

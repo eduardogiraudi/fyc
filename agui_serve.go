@@ -19,15 +19,15 @@ import (
 	"sync"
 	"time"
 
-	"fuckyourcli/agui"
-	"fuckyourcli/config"
-	"fuckyourcli/crawl"
-	"fuckyourcli/store"
-	"fuckyourcli/tools"
-	"fuckyourcli/types"
+	"fyc/agui"
+	"fyc/config"
+	"fyc/crawl"
+	"fyc/store"
+	"fyc/tools"
+	"fyc/types"
 )
 
-// aguiRunner adapts the fuckyourcli chat loop to the agui.Runner interface.
+// aguiRunner adapts the fyc chat loop to the agui.Runner interface.
 //
 // It bootstraps one shared base session (MCP servers, ignore rules, tool
 // availability, system prompt) and derives one lightweight ChatSession per
@@ -414,7 +414,7 @@ func lastUserMessage(msgs []types.Message) *types.Message {
 	return nil
 }
 
-// runServe implements `fuckyourcli serve`.
+// runServe implements `fyc serve`.
 func runServe(args []string) error {
 	fs := flag.NewFlagSet("serve", flag.ContinueOnError)
 	addr := fs.String("addr", "127.0.0.1:8787", "listen address")

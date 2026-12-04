@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 func TestGoFlagsWithBuildVCS(t *testing.T) {

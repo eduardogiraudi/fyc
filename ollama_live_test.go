@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/config"
-	"fuckyourcli/reasoning"
+	"fyc/config"
+	"fyc/reasoning"
 )
 
 // TestLiveOllamaWireDump prints what a local Ollama actually returns for a

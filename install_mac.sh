@@ -1,9 +1,9 @@
 #!/bin/bash
-# install_mac.sh — install fuckyourcli on macOS.
+# install_mac.sh — install fyc on macOS.
 # Build as current user and install the binary (sudo only if necessary).
 set -e
 
-BINARY_NAME="fuckyourcli"
+BINARY_NAME="fyc"
 SOURCE_BINARY="build/$BINARY_NAME"
 # Installation directory (override with FYC_INSTALL_DIR=/path).
 INSTALL_DIR="${FYC_INSTALL_DIR:-/usr/local/bin}"
@@ -64,17 +64,17 @@ if [ -n "$BASH_COMP_DIR" ]; then
     echo "Installing Bash completion in $BASH_COMP_DIR/$BINARY_NAME..."
     BSUDO=""
     [ -w "$BASH_COMP_DIR" ] || BSUDO="sudo"
-    if [ -f completions/fuckyourcli.bash ]; then
-        $BSUDO cp completions/fuckyourcli.bash "$BASH_COMP_DIR/$BINARY_NAME"
+    if [ -f completions/fyc.bash ]; then
+        $BSUDO cp completions/fyc.bash "$BASH_COMP_DIR/$BINARY_NAME"
     else
-        echo "Warning: completions/fuckyourcli.bash not found. Completion not installed."
+        echo "Warning: completions/fyc.bash not found. Completion not installed."
     fi
 else
     echo "Warning: no bash-completion directory found (install 'bash-completion' with Homebrew)."
 fi
 
 # --- 8. Zsh completion (default shell on macOS) ---
-# Copying _fuckyourcli is not enough: zsh loads completions only from directories
+# Copying _fyc is not enough: zsh loads completions only from directories
 # listed in $fpath, and ~/.zsh/completions is not part of it. It must be registered in
 # ~/.zshrc (unlike bash, which reads /usr/share/bash-completion on its own).
 ZSH_COMP_DIR="$REAL_HOME/.zsh/completions"
@@ -82,10 +82,10 @@ ZSHRC="$REAL_HOME/.zshrc"
 if command -v zsh >/dev/null 2>&1; then
     echo "Installing Zsh completion in $ZSH_COMP_DIR/_$BINARY_NAME..."
     mkdir -p "$ZSH_COMP_DIR"
-    if [ -f completions/_fuckyourcli ]; then
-        cp completions/_fuckyourcli "$ZSH_COMP_DIR/_$BINARY_NAME"
+    if [ -f completions/_fyc ]; then
+        cp completions/_fyc "$ZSH_COMP_DIR/_$BINARY_NAME"
     else
-        echo "Warning: completions/_fuckyourcli not found. Completion not installed."
+        echo "Warning: completions/_fyc not found. Completion not installed."
     fi
     # Idempotent registration in ~/.zshrc: without the fpath+= line and a subsequent
     # compinit, zsh won't see the file and Tab will remain silent.
@@ -94,7 +94,7 @@ if command -v zsh >/dev/null 2>&1; then
     else
         {
             echo ""
-            echo "# fuckyourcli: zsh completion"
+            echo "# fyc: zsh completion"
             echo "fpath+=(\"$ZSH_COMP_DIR\")"
             echo "autoload -Uz compinit && compinit"
         } >> "$ZSHRC"

@@ -13,13 +13,13 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/agui"
-	"fuckyourcli/config"
-	"fuckyourcli/logger"
-	"fuckyourcli/providers"
-	"fuckyourcli/store"
-	"fuckyourcli/tools"
-	"fuckyourcli/types"
+	"fyc/agui"
+	"fyc/config"
+	"fyc/logger"
+	"fyc/providers"
+	"fyc/store"
+	"fyc/tools"
+	"fyc/types"
 )
 
 func sessionEvents(t *testing.T, id string) []logger.Event {

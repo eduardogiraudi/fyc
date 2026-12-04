@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"time"
 
-	"fuckyourcli/store"
+	"fyc/store"
 )
 
 // DataURL is the models.dev catalog endpoint. It is a variable so tests can

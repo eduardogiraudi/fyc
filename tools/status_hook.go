@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"fuckyourcli/config"
+	"fyc/config"
 )
 
 // statusHookTimeout bounds a single status-bar hook invocation. It is kept

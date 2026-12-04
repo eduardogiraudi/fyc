@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"strings"
 
-	"fuckyourcli/types"
+	"fyc/types"
 	xansi "github.com/charmbracelet/x/ansi"
 	"github.com/rivo/uniseg"
 )

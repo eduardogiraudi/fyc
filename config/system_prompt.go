@@ -6,11 +6,11 @@ import (
 	"regexp"
 	"strings"
 
-	"fuckyourcli/store"
+	"fyc/store"
 )
 
 // DefaultSystemPrompt is the built-in base system prompt (the editable
-// "persona" preamble). It reproduces the historical fuckyourcli preamble,
+// "persona" preamble). It reproduces the historical fyc preamble,
 // but every dynamic value is expressed as an injectable ${VAR} placeholder so
 // the user can freely reword the persona while keeping it dynamic.
 //

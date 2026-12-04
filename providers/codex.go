@@ -5,8 +5,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"fuckyourcli/reasoning"
-	"fuckyourcli/types"
+	"fyc/reasoning"
+	"fyc/types"
 	"io"
 	"net/http"
 	"net/url"
@@ -301,7 +301,7 @@ func (p *CodexProvider) StreamChat(ctx context.Context, messages []types.Message
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Accept", "text/event-stream")
 		req.Header.Set("OpenAI-Beta", "responses=v1")
-		req.Header.Set("User-Agent", "fuckyourcli/1.0")
+		req.Header.Set("User-Agent", "fyc/1.0")
 		return req, nil
 	}
 

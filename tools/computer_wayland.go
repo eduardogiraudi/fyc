@@ -15,7 +15,7 @@ import (
 	"sync"
 	"time"
 
-	"fuckyourcli/config"
+	"fyc/config"
 
 	"github.com/godbus/dbus/v5"
 )

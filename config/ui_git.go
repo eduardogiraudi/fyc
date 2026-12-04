@@ -3,7 +3,7 @@ package config
 import (
 	"strings"
 
-	"fuckyourcli/ui"
+	"fyc/ui"
 )
 
 // EditGitPermissions shows the editor for the git permission model and the

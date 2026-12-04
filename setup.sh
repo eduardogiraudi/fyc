@@ -1,5 +1,5 @@
 #!/bin/sh
-# setup.sh — download and install a prebuilt fuckyourcli release (no Go toolchain).
+# setup.sh — download and install a prebuilt fyc release (no Go toolchain).
 #
 #   curl -fsSL https://raw.githubusercontent.com/eduardogiraudi/fyc/master/setup.sh | sh -s -- [options]
 #
@@ -8,7 +8,7 @@
 set -eu
 
 REPO="eduardogiraudi/fyc"
-BIN="fuckyourcli"
+BIN="fyc"
 
 VERSION=""
 INSTALL_DIR=""
@@ -20,7 +20,7 @@ FORCE=0
 
 usage() {
 	cat <<'EOF'
-setup.sh — download and install a prebuilt fuckyourcli release
+setup.sh — download and install a prebuilt fyc release
 
 Usage:
   setup.sh [options]
@@ -178,7 +178,7 @@ if [ -z "$ASSET_URL" ]; then
 fi
 ASSET=$(basename "$ASSET_URL")
 
-echo "fuckyourcli $TAG ($OS/$ARCH)"
+echo "fyc $TAG ($OS/$ARCH)"
 echo "  installer: $ASSET"
 echo "  target:    $DEST"
 
@@ -354,9 +354,9 @@ bash_completion_target() {
 }
 
 install_bash_completion() {
-	COMP_FILE="$EXTRACT/completions/fuckyourcli.bash"
+	COMP_FILE="$EXTRACT/completions/fyc.bash"
 	if [ ! -f "$COMP_FILE" ]; then
-		warn "the archive has no completions/fuckyourcli.bash: skipping"
+		warn "the archive has no completions/fyc.bash: skipping"
 		return 0
 	fi
 	COMP_DIR=$(bash_completion_target)
@@ -370,22 +370,22 @@ install_bash_completion() {
 
 install_zsh_completion() {
 	# zsh reads completions only from $fpath, so ~/.zsh/completions is registered in ~/.zshrc
-	if ! command -v zsh >/dev/null 2>&1 || [ ! -f "$EXTRACT/completions/_fuckyourcli" ]; then
+	if ! command -v zsh >/dev/null 2>&1 || [ ! -f "$EXTRACT/completions/_fyc" ]; then
 		warn "zsh not found or no completion in the archive: skipping"
 		return 0
 	fi
 	mkdir -p "$REAL_HOME/.zsh/completions"
-	cp "$EXTRACT/completions/_fuckyourcli" "$REAL_HOME/.zsh/completions/_fuckyourcli"
+	cp "$EXTRACT/completions/_fyc" "$REAL_HOME/.zsh/completions/_fyc"
 	if grep -qF "$REAL_HOME/.zsh/completions" "$REAL_HOME/.zshrc" 2>/dev/null; then
-		echo "completion: $REAL_HOME/.zsh/completions/_fuckyourcli (already registered)"
+		echo "completion: $REAL_HOME/.zsh/completions/_fyc (already registered)"
 	else
 		{
 			echo ""
-			echo "# fuckyourcli: zsh completion"
+			echo "# fyc: zsh completion"
 			echo "fpath+=(\"$REAL_HOME/.zsh/completions\")"
 			echo "autoload -Uz compinit && compinit"
 		} >>"$REAL_HOME/.zshrc"
-		echo "completion: $REAL_HOME/.zsh/completions/_fuckyourcli (registered in ~/.zshrc)"
+		echo "completion: $REAL_HOME/.zsh/completions/_fyc (registered in ~/.zshrc)"
 	fi
 }
 

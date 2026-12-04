@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 func TestOpenAICompatibleTerminalMarkers(t *testing.T) {

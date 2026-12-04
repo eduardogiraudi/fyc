@@ -1,9 +1,9 @@
 package config
 
 import (
-	"fuckyourcli/plugins"
-	"fuckyourcli/store"
-	"fuckyourcli/types"
+	"fyc/plugins"
+	"fyc/store"
+	"fyc/types"
 )
 
 // AddMCPServer adds a new MCP server

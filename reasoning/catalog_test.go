@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/models"
+	"fyc/models"
 )
 
 // TestMain disables the catalog source: the unit tests must not depend on a

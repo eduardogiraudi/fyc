@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"strings"
 
-	"fuckyourcli/types"
-	"fuckyourcli/ui"
+	"fyc/types"
+	"fyc/ui"
 )
 
 // /undo rewinds the whole turn: the conversation, the transcript, the files the

@@ -3,8 +3,8 @@ package tools
 import (
 	"context"
 	"fmt"
-	"fuckyourcli/config"
-	"fuckyourcli/mcp"
+	"fyc/config"
+	"fyc/mcp"
 	"strings"
 )
 

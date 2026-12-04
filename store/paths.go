@@ -1,4 +1,4 @@
-// Package store is the shared persistence foundation for fuckyourcli.
+// Package store is the shared persistence foundation for fyc.
 //
 // It is the single source of truth for the on-disk locations used by the
 // application. It writes files atomically (temp file + fsync + rename), reads

@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/providers"
-	"fuckyourcli/types"
-	"fuckyourcli/ui"
+	"fyc/providers"
+	"fyc/types"
+	"fyc/ui"
 
 	tea "github.com/charmbracelet/bubbletea"
 )

@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"testing"
 
-	"fuckyourcli/providers"
-	"fuckyourcli/types"
+	"fyc/providers"
+	"fyc/types"
 )
 
 type streamFunc func(context.Context, []types.Message, []types.Tool, types.OutputSink) (*types.StreamResult, error)

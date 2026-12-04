@@ -1,9 +1,9 @@
-# Security policy for fuckyourcli
+# Security policy for fyc
 
 | | |
 |---|---|
 | **Last reviewed** | 2026-09-22 |
-| **Applies to** | fuckyourcli repository and all its releases |
+| **Applies to** | fyc repository and all its releases |
 
 ---
 
@@ -19,7 +19,7 @@
 To make your report actionable, please include:
 - A clear description of the vulnerability.
 - Steps to reproduce the issue (or a proof of concept).
-- The version of `fuckyourcli` being used.
+- The version of `fyc` being used.
 - The environment (OS) where the issue was found.
 
 ## Response
@@ -31,7 +31,7 @@ To make your report actionable, please include:
 
 ## Supported versions
 
-Only the latest stable release of `fuckyourcli` is supported for security fixes.
+Only the latest stable release of `fyc` is supported for security fixes.
 
 ## Out of scope
 

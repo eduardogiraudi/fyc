@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/config"
-	"fuckyourcli/types"
+	"fyc/config"
+	"fyc/types"
 )
 
 func TestPruneScreenshotImagesCountsAttachments(t *testing.T) {

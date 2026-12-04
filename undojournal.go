@@ -14,8 +14,8 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"fuckyourcli/store"
-	"fuckyourcli/tools"
+	"fyc/store"
+	"fyc/tools"
 )
 
 // The undo journal records the workspace before and after every turn, so /undo

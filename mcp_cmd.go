@@ -13,15 +13,15 @@ import (
 	"strings"
 	"time"
 
-	"fuckyourcli/config"
-	"fuckyourcli/mcpauth"
-	"fuckyourcli/types"
+	"fyc/config"
+	"fyc/mcpauth"
+	"fyc/types"
 )
 
 const mcpUsage = `Usage:
-  fuckyourcli mcp status [name]
-  fuckyourcli mcp login <name> [--no-browser] [--client-id ID] [--client-secret-env VAR] [--callback-port PORT] [--scopes "scope1 scope2"]
-  fuckyourcli mcp logout <name>
+  fyc mcp status [name]
+  fyc mcp login <name> [--no-browser] [--client-id ID] [--client-secret-env VAR] [--callback-port PORT] [--scopes "scope1 scope2"]
+  fyc mcp logout <name>
 
 Names include approved plugins (for example my-plugin--my-server).
 OAuth credentials are stored only in auth.json; tokens renew automatically.
@@ -36,7 +36,7 @@ func runMCPCommand(args []string) error {
 	}
 	action := args[0]
 	if action != "status" && action != "login" && action != "logout" {
-		return fmt.Errorf("unknown subcommand %q; use fuckyourcli mcp --help", action)
+		return fmt.Errorf("unknown subcommand %q; use fyc mcp --help", action)
 	}
 	if len(args) == 2 && (args[1] == "--help" || args[1] == "-h") {
 		fmt.Print(mcpUsage)
@@ -47,7 +47,7 @@ func runMCPCommand(args []string) error {
 		name = args[1]
 	}
 	if (action != "status" && name == "") || strings.HasPrefix(name, "-") {
-		return fmt.Errorf("%s requires a server name; use fuckyourcli mcp --help", action)
+		return fmt.Errorf("%s requires a server name; use fyc mcp --help", action)
 	}
 	var noBrowser bool
 	var clientID, secretEnv, scopes string
@@ -71,10 +71,10 @@ func runMCPCommand(args []string) error {
 			return fmt.Errorf("invalid OAuth callback port")
 		}
 		if flags.NArg() != 0 {
-			return fmt.Errorf("unexpected arguments; use fuckyourcli mcp --help")
+			return fmt.Errorf("unexpected arguments; use fyc mcp --help")
 		}
 	} else if len(args) > 2 {
-		return fmt.Errorf("unexpected arguments; use fuckyourcli mcp --help")
+		return fmt.Errorf("unexpected arguments; use fyc mcp --help")
 	}
 	workspace, err := os.Getwd()
 	if err != nil {
@@ -150,7 +150,7 @@ func runMCPCommand(args []string) error {
 		return nil
 	}
 	if !matched && name != "" {
-		return fmt.Errorf("MCP server %q not found in this workspace; run fuckyourcli mcp status", name)
+		return fmt.Errorf("MCP server %q not found in this workspace; run fyc mcp status", name)
 	}
 	if !matched {
 		fmt.Println("No MCP servers configured in this workspace.")

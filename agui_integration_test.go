@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/agui"
-	"fuckyourcli/types"
+	"fyc/agui"
+	"fyc/types"
 )
 
 // TestHandleToolCallsEmitsStructuredEvents exercises the real tool dispatch path

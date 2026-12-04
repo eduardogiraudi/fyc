@@ -181,7 +181,7 @@ type GitConfig struct {
 	// AllowDestructive grants reset/merge/rebase/cherry-pick/revert/tag.
 	AllowDestructive bool `json:"allow_destructive"`
 	// AllowForcePush grants --force-with-lease on git_push. It is required even
-	// in auto mode (/auto, fuckyourcli auto) and defaults to false.
+	// in auto mode (/auto, fyc auto) and defaults to false.
 	AllowForcePush bool `json:"allow_force_push"`
 	// DefaultRemote is used when a network tool has no explicit remote.
 	DefaultRemote string `json:"default_remote,omitempty"`

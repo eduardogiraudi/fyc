@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/config"
-	"fuckyourcli/modes"
+	"fyc/config"
+	"fyc/modes"
 )
 
 func visibleToolNames(s *ChatSession) map[string]bool {

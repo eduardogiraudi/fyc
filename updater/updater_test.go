@@ -52,13 +52,13 @@ func TestIsNewer(t *testing.T) {
 func TestPickAsset(t *testing.T) {
 	assets := []Asset{
 		{Name: "checksums.txt", ID: 1},
-		{Name: "fuckyourcli_0.1.1_linux_amd64.tar.gz", ID: 2},
-		{Name: "fuckyourcli_0.1.1_linux_arm64.tar.gz", ID: 3},
-		{Name: "fuckyourcli_0.1.1_darwin_amd64.tar.gz", ID: 4},
-		{Name: "fuckyourcli_0.1.1_darwin_arm64.tar.gz", ID: 5},
-		{Name: "fuckyourcli_0.1.1_windows_amd64.zip", ID: 6},
-		{Name: "fuckyourcli_0.1.1_Linux_x86_64.tar.gz", ID: 7}, // "friendly" names
-		{Name: "fuckyourcli_0.1.1_Darwin_arm64.tar.gz", ID: 8},
+		{Name: "fyc_0.1.1_linux_amd64.tar.gz", ID: 2},
+		{Name: "fyc_0.1.1_linux_arm64.tar.gz", ID: 3},
+		{Name: "fyc_0.1.1_darwin_amd64.tar.gz", ID: 4},
+		{Name: "fyc_0.1.1_darwin_arm64.tar.gz", ID: 5},
+		{Name: "fyc_0.1.1_windows_amd64.zip", ID: 6},
+		{Name: "fyc_0.1.1_Linux_x86_64.tar.gz", ID: 7}, // "friendly" names
+		{Name: "fyc_0.1.1_Darwin_arm64.tar.gz", ID: 8},
 	}
 	cases := []struct {
 		goos, goarch string
@@ -85,7 +85,7 @@ func TestPickAsset(t *testing.T) {
 	}
 
 	// "friendly" names only: still resolvable.
-	friendly := []Asset{{Name: "fuckyourcli_0.1.1_Linux_x86_64.tar.gz", ID: 9}}
+	friendly := []Asset{{Name: "fyc_0.1.1_Linux_x86_64.tar.gz", ID: 9}}
 	if a, ok := pickAsset(friendly, "linux", "amd64"); !ok || a.ID != 9 {
 		t.Fatalf("friendly naming not matched: %+v ok=%v", a, ok)
 	}
@@ -338,7 +338,7 @@ func TestUpdateRequestedVersionIsNotSkipped(t *testing.T) {
 }
 
 func TestExtractBinaryTarGz(t *testing.T) {
-	archive := makeArchive(t, "fuckyourcli", []byte("bin"), false)
+	archive := makeArchive(t, "fyc", []byte("bin"), false)
 	got, err := extractBinary(archive, "linux")
 	if err != nil {
 		t.Fatal(err)
@@ -349,7 +349,7 @@ func TestExtractBinaryTarGz(t *testing.T) {
 }
 
 func TestExtractBinaryZip(t *testing.T) {
-	archive := makeArchive(t, "fuckyourcli.exe", []byte("bin"), true)
+	archive := makeArchive(t, "fyc.exe", []byte("bin"), true)
 	got, err := extractBinary(archive, "windows")
 	if err != nil {
 		t.Fatal(err)
@@ -370,11 +370,11 @@ func TestExtractBinaryMissing(t *testing.T) {
 // whether the archive is a zip, for the platform running the test: the fixtures
 // must match wherever CI runs (linux, macOS, Windows).
 func hostAsset() (assetName, binName string, asZip bool) {
-	binName, ext := "fuckyourcli", ".tar.gz"
+	binName, ext := "fyc", ".tar.gz"
 	if runtime.GOOS == "windows" {
-		binName, ext, asZip = "fuckyourcli.exe", ".zip", true
+		binName, ext, asZip = "fyc.exe", ".zip", true
 	}
-	return "fuckyourcli_0.1.1_" + runtime.GOOS + "_" + runtime.GOARCH + ext, binName, asZip
+	return "fyc_0.1.1_" + runtime.GOOS + "_" + runtime.GOARCH + ext, binName, asZip
 }
 
 func makeArchive(t *testing.T, name string, content []byte, asZip bool) []byte {

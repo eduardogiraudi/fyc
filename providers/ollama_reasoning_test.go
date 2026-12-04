@@ -3,7 +3,7 @@ package providers
 import (
 	"testing"
 
-	"fuckyourcli/reasoning"
+	"fyc/reasoning"
 )
 
 func TestAddResponsesReasoningOllamaCloud(t *testing.T) {

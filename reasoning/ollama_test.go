@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"fuckyourcli/models"
+	"fyc/models"
 )
 
 func TestOllamaCloudProfiles(t *testing.T) {

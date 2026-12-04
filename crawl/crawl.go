@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"strings"
 
-	"fuckyourcli/config"
+	"fyc/config"
 
 	"github.com/go-shiori/dom"
 	"github.com/mxschmitt/playwright-go"

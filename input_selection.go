@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"fuckyourcli/ui"
+	"fyc/ui"
 
 	"github.com/charmbracelet/x/ansi"
 )

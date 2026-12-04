@@ -10,7 +10,7 @@ import (
 	"strings"
 	"sync"
 
-	"fuckyourcli/types"
+	"fyc/types"
 
 	"github.com/charlievieth/fastwalk"
 )

@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"fuckyourcli/store"
+	"fyc/store"
 )
 
 func TestNormalizeRootsDropsNestedAndDuplicates(t *testing.T) {

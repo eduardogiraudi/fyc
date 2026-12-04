@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"fuckyourcli/config"
-	"fuckyourcli/types"
+	"fyc/config"
+	"fyc/types"
 )
 
 // subagentWrapUpTimeout bounds the extra request that reports partial work. It

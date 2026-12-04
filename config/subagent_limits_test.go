@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/store"
+	"fyc/store"
 )
 
 func TestSubagentLimitDefaults(t *testing.T) {

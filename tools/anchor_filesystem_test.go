@@ -9,8 +9,8 @@ import (
 	"sync"
 	"testing"
 
-	"fuckyourcli/config"
-	"fuckyourcli/types"
+	"fyc/config"
+	"fyc/types"
 )
 
 type anchorApprovalFunc func(context.Context, InteractionRequest) (InteractionResponse, error)

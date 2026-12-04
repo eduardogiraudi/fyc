@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"fuckyourcli/config"
-	"fuckyourcli/types"
+	"fyc/config"
+	"fyc/types"
 )
 
 // Only persistent commands may detach; one-shot commands keep their output reader

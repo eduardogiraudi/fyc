@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/config"
-	"fuckyourcli/types"
+	"fyc/config"
+	"fyc/types"
 
 	tea "github.com/charmbracelet/bubbletea"
 )

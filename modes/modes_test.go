@@ -3,7 +3,7 @@ package modes
 import (
 	"testing"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 func toolNames(tools []types.Tool) map[string]bool {

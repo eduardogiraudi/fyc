@@ -16,8 +16,8 @@ import (
 	"strings"
 	"time"
 
-	"fuckyourcli/logger"
-	"fuckyourcli/types"
+	"fyc/logger"
+	"fyc/types"
 )
 
 // Retry policy for provider HTTP requests. The request context still bounds

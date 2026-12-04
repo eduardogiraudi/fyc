@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"strings"
 
-	"fuckyourcli/config"
-	"fuckyourcli/ui"
+	"fyc/config"
+	"fyc/ui"
 )
 
 // The per-provider reasoning override (config.ReasoningProviderConfig) is edited

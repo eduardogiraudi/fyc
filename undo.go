@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"strings"
 
-	"fuckyourcli/store"
-	"fuckyourcli/tools"
-	"fuckyourcli/types"
+	"fyc/store"
+	"fyc/tools"
+	"fyc/types"
 )
 
 // A turn is the unit /undo works on: the prompt the user sent, the answer, the

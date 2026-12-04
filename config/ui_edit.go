@@ -2,8 +2,8 @@ package config
 
 import (
 	"fmt"
-	"fuckyourcli/providers"
-	"fuckyourcli/ui"
+	"fyc/providers"
+	"fyc/ui"
 )
 
 // providerEditable is an interface that exposes the editable fields of a provider

@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/agui"
-	"fuckyourcli/config"
-	"fuckyourcli/tools"
-	"fuckyourcli/types"
+	"fyc/agui"
+	"fyc/config"
+	"fyc/tools"
+	"fyc/types"
 )
 
 // ── level-2 human-in-the-loop (standard AG-UI interrupts), real tool path ─────

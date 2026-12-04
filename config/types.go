@@ -2,7 +2,7 @@ package config
 
 import (
 	"encoding/json"
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 // ProviderType represents the AI provider type

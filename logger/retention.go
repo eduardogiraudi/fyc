@@ -8,7 +8,7 @@ import (
 	"sort"
 	"time"
 
-	"fuckyourcli/store"
+	"fyc/store"
 )
 
 const (

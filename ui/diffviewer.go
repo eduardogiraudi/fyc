@@ -15,7 +15,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"golang.org/x/term"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 // DiffLineKind categorises a single line in a unified diff. It is an alias of

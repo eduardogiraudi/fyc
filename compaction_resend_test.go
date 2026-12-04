@@ -9,7 +9,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"fuckyourcli/config"
+	"fyc/config"
 )
 
 // A compaction request whose stream is cut before any output must be resent on

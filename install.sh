@@ -1,6 +1,6 @@
 #!/bin/bash
 set -e
-BINARY_NAME="fuckyourcli"
+BINARY_NAME="fyc"
 INSTALL_DIR="/usr/local/bin"
 SHARE_DIR="/usr/local/share/fyc"
 SOURCE_BINARY="build/$BINARY_NAME"
@@ -55,11 +55,11 @@ if [ -f "$SOURCE_BINARY" ]; then
     BASH_COMP_DIR="/usr/share/bash-completion/completions"
     if [ ! -d "$BASH_COMP_DIR" ]; then
         echo "Warning: $BASH_COMP_DIR not found. Completion not installed system-wide."
-    elif [ ! -f completions/fuckyourcli.bash ]; then
-        echo "Warning: completions/fuckyourcli.bash not found. Completion not installed."
+    elif [ ! -f completions/fyc.bash ]; then
+        echo "Warning: completions/fyc.bash not found. Completion not installed."
     else
         echo "Installing Bash completion in $BASH_COMP_DIR/$BINARY_NAME..."
-        cp completions/fuckyourcli.bash "$BASH_COMP_DIR/$BINARY_NAME"
+        cp completions/fyc.bash "$BASH_COMP_DIR/$BINARY_NAME"
     fi
 
     # BEGIN fyc-config-dir (parsed by tools/app_paths_test.go)

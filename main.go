@@ -3,12 +3,12 @@ package main
 import (
 	"context"
 	"fmt"
-	"fuckyourcli/config"
-	"fuckyourcli/crawl"
-	"fuckyourcli/mcp"
-	"fuckyourcli/tools"
-	"fuckyourcli/types"
-	"fuckyourcli/ui"
+	"fyc/config"
+	"fyc/crawl"
+	"fyc/mcp"
+	"fyc/tools"
+	"fyc/types"
+	"fyc/ui"
 	"os"
 	"runtime"
 	"strings"
@@ -25,7 +25,7 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "--hash" {
 		hash, err := computeBinarySHA()
 		if err != nil {
-			fmt.Fprintln(os.Stderr, "fuckyourcli --hash: "+err.Error())
+			fmt.Fprintln(os.Stderr, "fyc --hash: "+err.Error())
 			os.Exit(1)
 		}
 		fmt.Println(hash)
@@ -45,7 +45,7 @@ func main() {
 	ui.InitMarkdownRenderer()
 
 	// First run: when config.json is missing (or carries no provider), both
-	// `fuckyourcli` and `fuckyourcli config` go through the provider setup
+	// `fyc` and `fyc config` go through the provider setup
 	// wizard, which then asks what to do next.
 	if (len(os.Args) == 1 || os.Args[1] == "config") && config.NeedsSetup() {
 		switch config.RunFirstTimeSetup() {
@@ -64,13 +64,13 @@ func main() {
 
 		case "add":
 			if err := runAddCommand(os.Args[2:]); err != nil {
-				fmt.Fprintln(os.Stderr, "fuckyourcli add: "+err.Error())
+				fmt.Fprintln(os.Stderr, "fyc add: "+err.Error())
 				os.Exit(1)
 			}
 			return
 		case "mcp":
 			if err := runMCPCommand(os.Args[2:]); err != nil {
-				fmt.Fprintln(os.Stderr, "fuckyourcli mcp: "+err.Error())
+				fmt.Fprintln(os.Stderr, "fyc mcp: "+err.Error())
 				os.Exit(1)
 			}
 			return
@@ -88,37 +88,37 @@ func main() {
 			config.SetNoAsk(true)
 		case "serve":
 			if err := runServe(os.Args[2:]); err != nil {
-				fmt.Fprintln(os.Stderr, "fuckyourcli serve: "+err.Error())
+				fmt.Fprintln(os.Stderr, "fyc serve: "+err.Error())
 				os.Exit(1)
 			}
 			return
 		case "sandbox":
 			if err := runSandboxCommand(os.Args[2:]); err != nil {
-				fmt.Fprintln(os.Stderr, "fuckyourcli sandbox: "+err.Error())
+				fmt.Fprintln(os.Stderr, "fyc sandbox: "+err.Error())
 				os.Exit(1)
 			}
 			return
 		case "update":
 			if err := runUpdate(session, false, os.Args[2:]); err != nil {
-				fmt.Fprintln(os.Stderr, "fuckyourcli update: "+err.Error())
+				fmt.Fprintln(os.Stderr, "fyc update: "+err.Error())
 				os.Exit(1)
 			}
 			return
 		case "status":
 			if err := runUpdate(session, true, os.Args[2:]); err != nil {
-				fmt.Fprintln(os.Stderr, "fuckyourcli status: "+err.Error())
+				fmt.Fprintln(os.Stderr, "fyc status: "+err.Error())
 				os.Exit(1)
 			}
 			return
 		case "models":
 			if err := runModelsCommand(os.Args[2:]); err != nil {
-				fmt.Fprintln(os.Stderr, "fuckyourcli models: "+err.Error())
+				fmt.Fprintln(os.Stderr, "fyc models: "+err.Error())
 				os.Exit(1)
 			}
 			return
 		case "sessions":
 			if err := runSessionsCommand(os.Args[2:]); err != nil {
-				fmt.Fprintln(os.Stderr, "fuckyourcli sessions: "+err.Error())
+				fmt.Fprintln(os.Stderr, "fyc sessions: "+err.Error())
 				os.Exit(1)
 			}
 			return

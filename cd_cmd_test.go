@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/config"
-	"fuckyourcli/modes"
-	"fuckyourcli/tools"
-	"fuckyourcli/types"
-	"fuckyourcli/ui"
+	"fyc/config"
+	"fyc/modes"
+	"fyc/tools"
+	"fyc/types"
+	"fyc/ui"
 )
 
 // cdTestConfig points the configuration at a throw-away directory so /cd can

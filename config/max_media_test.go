@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"fuckyourcli/store"
+	"fyc/store"
 )
 
 func TestMaxMediaDefaults(t *testing.T) {

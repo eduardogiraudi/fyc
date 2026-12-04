@@ -16,8 +16,8 @@ import (
 	"strings"
 	"sync"
 
-	"fuckyourcli/types"
-	"fuckyourcli/ui"
+	"fyc/types"
+	"fyc/ui"
 )
 
 // InteractionKind discriminates the three families of interactive requests.

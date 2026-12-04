@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 // TestDeniedToolResultsAreFailures guards the UI contract: a user-cancelled or

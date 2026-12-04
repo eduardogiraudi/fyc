@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"fuckyourcli/types"
-	"fuckyourcli/ui"
+	"fyc/types"
+	"fyc/ui"
 )
 
 // initInstructionFile is the file /init targets. The AGENTS.md override file is

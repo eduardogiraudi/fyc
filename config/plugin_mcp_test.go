@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"fuckyourcli/plugins"
-	"fuckyourcli/types"
+	"fyc/plugins"
+	"fyc/types"
 )
 
 func TestSessionPluginMCPConfiguration(t *testing.T) {

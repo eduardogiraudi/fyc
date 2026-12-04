@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 // imageToolMessage builds a tool result carrying a screenshot attachment,

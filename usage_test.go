@@ -3,9 +3,9 @@ package main
 import (
 	"testing"
 
-	"fuckyourcli/agui"
-	"fuckyourcli/config"
-	"fuckyourcli/types"
+	"fyc/agui"
+	"fyc/config"
+	"fyc/types"
 )
 
 func TestUsageOfCountsTheWholePrompt(t *testing.T) {

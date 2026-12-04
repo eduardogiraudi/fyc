@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"slices"
 
-	"fuckyourcli/config"
-	"fuckyourcli/reasoning"
-	"fuckyourcli/ui"
+	"fyc/config"
+	"fyc/reasoning"
+	"fyc/ui"
 )
 
 // Use the request's resolved plan so catalog facts, thinking and overrides agree

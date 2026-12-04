@@ -15,12 +15,12 @@ import (
 	"runtime"
 )
 
-// extractBinary pulls the fuckyourcli executable out of the release archive
+// extractBinary pulls the fyc executable out of the release archive
 // (tar.gz everywhere, zip on Windows).
 func extractBinary(archive []byte, goos string) ([]byte, error) {
-	want := "fuckyourcli"
+	want := "fyc"
 	if goos == "windows" {
-		want = "fuckyourcli.exe"
+		want = "fyc.exe"
 		return extractZip(archive, want)
 	}
 	return extractTarGz(archive, want)
@@ -166,7 +166,7 @@ func stageViaSudo(path string, data []byte) error {
 	}
 	defer os.Remove(stage)
 
-	fmt.Fprintf(os.Stderr, "fuckyourcli: %s needs root, asking sudo to install the new binary\n", filepath.Dir(path))
+	fmt.Fprintf(os.Stderr, "fyc: %s needs root, asking sudo to install the new binary\n", filepath.Dir(path))
 	tmp := filepath.Join(filepath.Dir(path), fmt.Sprintf(".fyc-update-%d", os.Getpid()))
 	// $1 = staged file, $2 = final path, $3 = temp name inside the target dir.
 	const script = `set -e

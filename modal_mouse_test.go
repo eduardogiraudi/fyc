@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/ui"
+	"fyc/ui"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 )

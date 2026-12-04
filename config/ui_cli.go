@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"fuckyourcli/ui"
+	"fyc/ui"
 )
 
 // Threshold adjustment bounds and step used by the CLI Settings editor.

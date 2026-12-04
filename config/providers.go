@@ -3,7 +3,7 @@ package config
 import (
 	"encoding/json"
 	"fmt"
-	"fuckyourcli/providers"
+	"fyc/providers"
 	"io"
 	"net/http"
 	"strings"
@@ -523,7 +523,7 @@ func SwitchProviderAndModel(provider ProviderType, model string, saveToFile bool
 	// Validate provider switch
 	if provider == ProviderGemini {
 		if cfg.GeminiAPIKey == "" {
-			return fmt.Errorf("Gemini API key not configured. Run 'fuckyourcli config' first")
+			return fmt.Errorf("Gemini API key not configured. Run 'fyc config' first")
 		}
 		config.Provider = ProviderGemini
 		config.Model = model
@@ -533,7 +533,7 @@ func SwitchProviderAndModel(provider ProviderType, model string, saveToFile bool
 		}
 	} else if provider == ProviderCodex {
 		if cfg.CodexAccessToken == "" {
-			return fmt.Errorf("Codex not authenticated. Run 'fuckyourcli config' first")
+			return fmt.Errorf("Codex not authenticated. Run 'fyc config' first")
 		}
 		config.Provider = ProviderCodex
 		config.Model = model
@@ -542,7 +542,7 @@ func SwitchProviderAndModel(provider ProviderType, model string, saveToFile bool
 		}
 	} else if provider == ProviderAnthropic {
 		if len(cfg.AnthropicProviders) == 0 {
-			return fmt.Errorf("No Anthropic providers configured. Run 'fuckyourcli config' first")
+			return fmt.Errorf("No Anthropic providers configured. Run 'fyc config' first")
 		}
 		found := false
 		// 1. Try to find by current active name

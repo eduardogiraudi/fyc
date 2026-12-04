@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/config"
-	"fuckyourcli/tools"
+	"fyc/config"
+	"fyc/tools"
 )
 
 // TestGitToolsDeclaredAndDefaultDisabled checks the integration between the

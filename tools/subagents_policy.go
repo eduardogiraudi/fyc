@@ -1,7 +1,7 @@
 package tools
 
 import (
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 // ── sub-agent tool policy ────────────────────────────────────────────────────

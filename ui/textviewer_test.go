@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 // TestVisualLinesSanitisesAndKeepsKinds guards the two invariants the viewer

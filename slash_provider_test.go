@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/config"
+	"fyc/config"
 )
 
 type providerMenuSink struct {

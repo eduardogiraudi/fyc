@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"fuckyourcli/store"
+	"fyc/store"
 )
 
 // withConfigDir points the configuration at a throw-away directory and resets

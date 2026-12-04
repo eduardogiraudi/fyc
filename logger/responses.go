@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"fuckyourcli/store"
-	"fuckyourcli/types"
+	"fyc/store"
+	"fyc/types"
 )
 
 type responseDump struct {

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/config"
+	"fyc/config"
 )
 
 // withStatusHook resets the status-bar hook configuration after the test.

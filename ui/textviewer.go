@@ -9,7 +9,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"golang.org/x/term"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 // TextViewerModel is a scrollable, alt-screen viewer for an approval's "See

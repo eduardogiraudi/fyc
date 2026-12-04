@@ -5,11 +5,11 @@ import (
 	"os"
 	"strings"
 
-	"fuckyourcli/config"
-	"fuckyourcli/ui"
+	"fyc/config"
+	"fyc/ui"
 	"golang.org/x/term"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 // Seams the tests use to answer the startup question without a terminal. The

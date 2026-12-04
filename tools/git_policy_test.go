@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/config"
-	"fuckyourcli/types"
+	"fyc/config"
+	"fyc/types"
 )
 
 // TestGitBootstrapToolsOutsideRepo documents which git tools stay available

@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/types"
+	"fyc/types"
 	xansi "github.com/charmbracelet/x/ansi"
 )
 

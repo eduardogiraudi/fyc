@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/store"
-	"fuckyourcli/types"
+	"fyc/store"
+	"fyc/types"
 )
 
 type providerFunc func(context.Context, []types.Message, []types.Tool, types.OutputSink) (*types.StreamResult, error)

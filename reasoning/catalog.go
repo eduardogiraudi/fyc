@@ -3,7 +3,7 @@ package reasoning
 import (
 	"strings"
 
-	"fuckyourcli/models"
+	"fyc/models"
 )
 
 // capabilitySource supplies the catalog-derived facts for a (base URL, model)

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/internal/mentions"
+	"fyc/internal/mentions"
 	tea "github.com/charmbracelet/bubbletea"
 )
 

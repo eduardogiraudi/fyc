@@ -7,8 +7,8 @@ import (
 	"sync"
 	"testing"
 
-	"fuckyourcli/lsp"
-	"fuckyourcli/store"
+	"fyc/lsp"
+	"fyc/store"
 )
 
 func TestIgnoreManagerDirectoryRules(t *testing.T) {

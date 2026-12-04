@@ -4,9 +4,9 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/mcpauth"
-	"fuckyourcli/store"
-	"fuckyourcli/types"
+	"fyc/mcpauth"
+	"fyc/store"
+	"fyc/types"
 )
 
 func TestConfigSaveWaitsForOAuthRotation(t *testing.T) {

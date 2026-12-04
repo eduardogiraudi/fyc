@@ -3,9 +3,9 @@ package tools
 import (
 	"context"
 	"fmt"
-	"fuckyourcli/config"
-	"fuckyourcli/mcp"
-	"fuckyourcli/types"
+	"fyc/config"
+	"fyc/mcp"
+	"fyc/types"
 	"strings"
 	"sync"
 )

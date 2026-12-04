@@ -12,7 +12,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 type streamFixture struct {

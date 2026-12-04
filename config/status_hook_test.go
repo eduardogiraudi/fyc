@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"fuckyourcli/store"
+	"fyc/store"
 )
 
 func TestActiveStatusHookDefaults(t *testing.T) {

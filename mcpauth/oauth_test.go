@@ -19,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/types"
+	"fyc/types"
 
 	"golang.org/x/oauth2"
 )
@@ -232,7 +232,7 @@ func TestLoginRenewalRotationAndLogout(t *testing.T) {
 		t.Fatal(status)
 	}
 	_, err = client.Get(f.cfg.Endpoint)
-	if !errors.Is(err, ErrLoginRequired) || !strings.Contains(err.Error(), "fuckyourcli mcp login") {
+	if !errors.Is(err, ErrLoginRequired) || !strings.Contains(err.Error(), "fyc mcp login") {
 		t.Fatalf("missing login hint: %v", err)
 	}
 }

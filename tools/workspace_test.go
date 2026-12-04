@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/config"
-	"fuckyourcli/types"
+	"fyc/config"
+	"fyc/types"
 )
 
 // twoRoots builds a primary root with a file and an allowed extra root with its

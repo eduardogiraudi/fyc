@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/config"
+	"fyc/config"
 )
 
 // TestMain intercepts the self-re-exec used by the Windows sandbox. The parent

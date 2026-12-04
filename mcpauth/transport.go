@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"fuckyourcli/store"
-	"fuckyourcli/types"
+	"fyc/store"
+	"fyc/types"
 
 	"golang.org/x/oauth2"
 )
@@ -33,7 +33,7 @@ var ErrLoginRequired = errors.New("MCP OAuth login required")
 type LoginRequiredError struct{ Server string }
 
 func (e *LoginRequiredError) Error() string {
-	return fmt.Sprintf("MCP server %q needs authentication; run: fuckyourcli mcp login %q", e.Server, e.Server)
+	return fmt.Sprintf("MCP server %q needs authentication; run: fyc mcp login %q", e.Server, e.Server)
 }
 func (e *LoginRequiredError) Unwrap() error { return ErrLoginRequired }
 

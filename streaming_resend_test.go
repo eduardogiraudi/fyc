@@ -9,9 +9,9 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"fuckyourcli/config"
-	"fuckyourcli/providers"
-	"fuckyourcli/types"
+	"fyc/config"
+	"fyc/providers"
+	"fyc/types"
 )
 
 // resendSink records spinner notices so a transparent resend stays observable.

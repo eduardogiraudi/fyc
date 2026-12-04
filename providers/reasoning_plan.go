@@ -3,7 +3,7 @@ package providers
 import (
 	"encoding/json"
 
-	"fuckyourcli/reasoning"
+	"fyc/reasoning"
 )
 
 // legacyReasoningIntent bridges the pre-/reasoning configuration (a boolean plus

@@ -1,11 +1,11 @@
-// update_cmd.go — `fuckyourcli status` and `fuckyourcli update`.
+// update_cmd.go — `fyc status` and `fyc update`.
 package main
 
 import (
 	"context"
 	"fmt"
-	"fuckyourcli/ui"
-	"fuckyourcli/updater"
+	"fyc/ui"
+	"fyc/updater"
 	"os"
 	"os/exec"
 	"runtime"
@@ -75,7 +75,7 @@ func runUpdate(s *ChatSession, checkOnly bool, args []string) error {
 	// sandboxed `sh` refuses to start until `sandbox setup` runs again.
 	if runtime.GOOS == "windows" {
 		if skipSandboxSetup {
-			fmt.Printf("  sandbox: not configured (--no-sandbox-setup); run: fuckyourcli sandbox setup\n")
+			fmt.Printf("  sandbox: not configured (--no-sandbox-setup); run: fyc sandbox setup\n")
 		} else {
 			refreshSandboxSetup(path)
 		}
@@ -86,7 +86,7 @@ func runUpdate(s *ChatSession, checkOnly bool, args []string) error {
 
 // reportStatus prints the outcome of a check without changing anything.
 func reportStatus(st *updater.Status) {
-	fmt.Printf("%s %s (%s/%s)\n", ui.KeyStyle.Render("fuckyourcli"), st.Current, runtime.GOOS, runtime.GOARCH)
+	fmt.Printf("%s %s (%s/%s)\n", ui.KeyStyle.Render("fyc"), st.Current, runtime.GOOS, runtime.GOARCH)
 	if st.Requested {
 		fmt.Printf("  requested: %s\n", st.Latest)
 	} else {
@@ -95,24 +95,24 @@ func reportStatus(st *updater.Status) {
 	fmt.Printf("  asset:     %s\n", st.AssetName)
 	switch {
 	case st.Requested:
-		fmt.Printf("  update:    run `fuckyourcli update %s` to install it\n", st.Latest)
+		fmt.Printf("  update:    run `fyc update %s` to install it\n", st.Latest)
 	case st.UpToDate:
 		fmt.Printf("  update:    %s\n", ui.OkStyle.Render("up to date"))
 	default:
-		fmt.Printf("  update:    %s — run `fuckyourcli update`\n", ui.InfoStyle.Render("available"))
+		fmt.Printf("  update:    %s — run `fyc update`\n", ui.InfoStyle.Render("available"))
 	}
 }
 
 func printUpdateHelp(checkOnly bool) {
 	if checkOnly {
-		fmt.Println("Usage: fuckyourcli status [version]")
+		fmt.Println("Usage: fyc status [version]")
 		fmt.Println()
 		fmt.Println("Reports whether a newer release is published, without installing it.")
 		fmt.Println("With a version it reports that release instead of the latest one.")
 		fmt.Println("Environment: FYC_UPDATE_VERSION, FYC_UPDATE_REPO.")
 		return
 	}
-	fmt.Println("Usage: fuckyourcli update [version] [--no-sandbox-setup]")
+	fmt.Println("Usage: fyc update [version] [--no-sandbox-setup]")
 	fmt.Println()
 	fmt.Println("Downloads the release asset for this platform, verifies its SHA-256")
 	fmt.Println("against the release checksums.txt and replaces the running binary.")
@@ -138,7 +138,7 @@ func refreshSandboxSetup(bin string) {
 	cmd := exec.Command(bin, "sandbox", "setup")
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	if err := cmd.Run(); err != nil {
-		fmt.Printf("  %s sandbox setup not completed (%v); run it later: fuckyourcli sandbox setup\n", ui.TipStyle.Render("note:"), err)
+		fmt.Printf("  %s sandbox setup not completed (%v); run it later: fyc sandbox setup\n", ui.TipStyle.Render("note:"), err)
 		return
 	}
 	fmt.Printf("  sandbox: ready\n")

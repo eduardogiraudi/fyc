@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/config"
+	"fyc/config"
 )
 
 func TestHTTPDocumentsAndMetadata(t *testing.T) {

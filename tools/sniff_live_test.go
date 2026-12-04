@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/config"
+	"fyc/config"
 )
 
 // TestSniffLivePersistentProcess is an opt-in integration test (set

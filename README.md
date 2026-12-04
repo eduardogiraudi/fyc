@@ -1,6 +1,6 @@
-# fuckyourcli
+# fyc
 
-`fuckyourcli` is an interactive AI coding assistant for the terminal, written in Go. It starts in the current working directory, restricts built-in file operations to that workspace, streams Markdown responses, and gives the model controlled tools for code inspection, safe editing, command execution, web research, MCP integration, skills and optional sub-agents.
+`fyc` is an interactive AI coding assistant for the terminal, written in Go. It starts in the current working directory, restricts built-in file operations to that workspace, streams Markdown responses, and gives the model controlled tools for code inspection, safe editing, command execution, web research, MCP integration, skills and optional sub-agents.
 
 > 📖 Full reference: **[docs/DOCS.md](docs/DOCS.md)**
 
@@ -12,7 +12,7 @@
 - **Safe by default**: file access is limited to the workspace, changes are previewed and need approval, and shell commands run in a sandbox (`bwrap` on Linux, `sandbox-exec` on macOS, a dedicated local account on Windows).
 - **MCP client** for `stdio`, `sse` and `streamableHttp` servers.
 - **Sessions & context**: multiple persistent sessions per workspace, auto-compaction, `AGENTS.md` project instructions.
-- **Extensible**: pre/post tool hooks, editable system prompt, skills, and an [AG-UI](https://docs.ag-ui.com/introduction) HTTP backend (`fuckyourcli serve`).
+- **Extensible**: pre/post tool hooks, editable system prompt, skills, and an [AG-UI](https://docs.ag-ui.com/introduction) HTTP backend (`fyc serve`).
 - **Optional computer use and media reading** for image-capable providers.
 
 ## Requirements
@@ -38,7 +38,7 @@ Windows (PowerShell):
 irm https://raw.githubusercontent.com/eduardogiraudi/fyc/master/setup.ps1 | iex
 ```
 
-The scripts download the latest release, verify its SHA-256, install the binary and set up bundled skills (e.g. `make-skill`) and shell completion. On Windows they also run the one-time `fuckyourcli sandbox setup` (one UAC prompt).
+The scripts download the latest release, verify its SHA-256, install the binary and set up bundled skills (e.g. `make-skill`) and shell completion. On Windows they also run the one-time `fyc sandbox setup` (one UAC prompt).
 
 From source:
 
@@ -53,8 +53,8 @@ All installer options and build details are in [docs/DOCS.md](docs/DOCS.md#insta
 ## Quick start
 
 ```bash
-fuckyourcli config   # pick a provider (first run) and configure models
-fuckyourcli          # start chatting in the current directory
+fyc config  # pick a provider (first run) and configure models
+fyc         # start chatting in the current directory
 ```
 
 On a fresh install, both commands open a first-run prompt to choose a provider.
@@ -62,28 +62,28 @@ On a fresh install, both commands open a first-run prompt to choose a provider.
 ## Usage
 
 ```bash
-fuckyourcli             # start chat
-fuckyourcli auto        # start chat with confirmation prompts disabled
-fuckyourcli config      # configure providers, models and MCP servers
-fuckyourcli serve       # start the AG-UI HTTP backend
-fuckyourcli update      # download, verify and install the latest release
-fuckyourcli models      # show the model catalog ('models list' shows the configured providers)
-fuckyourcli sessions    # saved conversations: 'sessions list' | 'sessions show <id>' (--json for clients)
-fuckyourcli add ./plugin # install skills + MCP for this project
-fuckyourcli --help      # show help
-fuckyourcli --version   # show version and short binary SHA-256
-fuckyourcli --hash      # print the full binary SHA-256
+fyc               # start chat
+fyc auto          # start chat with confirmation prompts disabled
+fyc config        # configure providers, models and MCP servers
+fyc serve         # start the AG-UI HTTP backend
+fyc update        # download, verify and install the latest release
+fyc models        # show the model catalog ('models list' shows the configured providers)
+fyc sessions      # saved conversations: 'sessions list' | 'sessions show <id>' (--json for clients)
+fyc add ./plugin  # install skills + MCP for this project
+fyc --help        # show help
+fyc --version     # show version and short binary SHA-256
+fyc --hash        # print the full binary SHA-256
 ```
 
 ### Install plugins
 
-`fuckyourcli add <source>` installs a portable [Agent Plugins 1.0.0](https://agent-plugins.org/) package containing root `plugin.json`, `skills/<name>/SKILL.md`, and optional `mcp.json`. Sources can be local directories, GitHub repositories (`owner/repo` or HTTPS URL), or HTTPS ZIP archives with `plugin.json` at their root.
+`fyc add <source>` installs a portable [Agent Plugins 1.0.0](https://agent-plugins.org/) package containing root `plugin.json`, `skills/<name>/SKILL.md`, and optional `mcp.json`. Sources can be local directories, GitHub repositories (`owner/repo` or HTTPS URL), or HTTPS ZIP archives with `plugin.json` at their root.
 
 ```bash
-fuckyourcli add ./my-plugin
-fuckyourcli add owner/repo --subdir plugins/my-plugin --ref v1.0.0
-fuckyourcli add owner/repo --global
-fuckyourcli add ./my-plugin --replace
+fyc add ./my-plugin
+fyc add owner/repo --subdir plugins/my-plugin --ref v1.0.0
+fyc add owner/repo --global
+fyc add ./my-plugin --replace
 ```
 
 The default project scope installs into `.fyc/plugins/<name>` in the current directory; `--global` uses the config directory's `plugins/<name>`. An escaped destination, symlink, unsafe archive path, or oversized package is refused. Nothing is overwritten without `--replace`. The installer snapshots the package, previews its skills and MCP commands, and asks for approval (`--yes` explicitly approves installation without prompting). When reading a local source, `.git` (including a worktree pointer file) and dependency/cache directories (`.venv`, `node_modules`, `__pycache__`, `.pytest_cache`, …) are skipped: they are machine-specific and can never be portable plugin content.
@@ -99,10 +99,10 @@ Portable MCP `stdio`, `streamable-http`, and `sse` transports are supported, inc
 HTTP MCP servers requiring OAuth need an explicit login after installation. For example, a generic `my-plugin` package exposing a `my-server` MCP component uses the name `my-plugin--my-server`:
 
 ```bash
-fuckyourcli mcp status
-fuckyourcli mcp login my-plugin--my-server
-fuckyourcli mcp login my-plugin--my-server --no-browser # open the printed URL manually
-fuckyourcli mcp logout my-plugin--my-server
+fyc mcp status
+fyc mcp login my-plugin--my-server
+fyc mcp login my-plugin--my-server --no-browser # open the printed URL manually
+fyc mcp logout my-plugin--my-server
 ```
 
 Run these commands from the project containing the plugin, then start a new chat. Login discovers the server's OAuth metadata, registers a public client when supported, and uses PKCE with a state-validated loopback callback. A preregistered client can be supplied with `--client-id ID`; confidential clients use `--client-secret-env VARIABLE`, never a secret on the command line. Use `--callback-port PORT` if that client requires a fixed `http://127.0.0.1:PORT/callback` redirect URI. `--scopes "scope1 scope2"` overrides the advertised scopes. The browser and fyc must be able to reach the same local callback; login times out after five minutes or cancels with Ctrl+C.
@@ -154,7 +154,7 @@ Everything else lives in [docs/DOCS.md](docs/DOCS.md):
 
 ## Security
 
-`fuckyourcli` is designed to reduce accidental damage, not to be a perfect isolation boundary:
+`fyc` is designed to reduce accidental damage, not to be a perfect isolation boundary:
 
 - Built-in file tools are restricted to the startup working directory, and `.git` is always blocked.
 - File changes, shell commands and MCP calls require confirmation unless auto mode is on. Use auto mode only in trusted directories with trusted providers.

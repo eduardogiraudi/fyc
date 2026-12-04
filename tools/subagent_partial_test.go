@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/config"
-	"fuckyourcli/providers"
-	"fuckyourcli/types"
+	"fyc/config"
+	"fyc/providers"
+	"fyc/types"
 )
 
 func withWrapUpProvider(t *testing.T, fn streamFunc) {

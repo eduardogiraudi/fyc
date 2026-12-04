@@ -3,7 +3,7 @@ package config
 import (
 	"fmt"
 
-	"fuckyourcli/ui"
+	"fyc/ui"
 )
 
 // RunConfig runs the configuration UI.
@@ -70,7 +70,7 @@ const (
 // RunFirstTimeSetup forces the provider choice on a fresh install, then asks
 // what to do next. It loops through "Add New Provider" until at least one
 // provider is configured and returns the action the user chose. Both
-// `fuckyourcli` and `fuckyourcli config` use it, so they behave identically.
+// `fyc` and `fyc config` use it, so they behave identically.
 func RunFirstTimeSetup() FirstRunChoice {
 	fmt.Println(ui.SelectorHeader.Render("First run — choose a provider"))
 	fmt.Println(ui.InfoStyle.Render("  No provider configured yet."))

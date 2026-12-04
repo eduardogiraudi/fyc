@@ -11,12 +11,12 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/config"
-	fycmcp "fuckyourcli/mcp"
-	"fuckyourcli/providers"
-	"fuckyourcli/tools"
-	"fuckyourcli/types"
-	"fuckyourcli/ui"
+	"fyc/config"
+	fycmcp "fyc/mcp"
+	"fyc/providers"
+	"fyc/tools"
+	"fyc/types"
+	"fyc/ui"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )

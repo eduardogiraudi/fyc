@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/config"
-	"fuckyourcli/types"
-	"fuckyourcli/ui"
+	"fyc/config"
+	"fyc/types"
+	"fyc/ui"
 )
 
 // ── helpers ──────────────────────────────────────────────────────────────────

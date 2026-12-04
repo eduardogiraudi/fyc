@@ -15,7 +15,7 @@ import (
 	"sync"
 	"time"
 
-	"fuckyourcli/types"
+	"fyc/types"
 
 	"github.com/modelcontextprotocol/go-sdk/oauthex"
 	"golang.org/x/oauth2"
@@ -112,11 +112,11 @@ func Login(ctx context.Context, cfg types.MCPServerConfig, secrets Store, opts L
 	}
 	if creds.ClientID == "" {
 		if meta.RegistrationEndpoint == "" {
-			return fmt.Errorf("OAuth server has no dynamic registration endpoint; use fuckyourcli mcp login %q --client-id ID", cfg.Name)
+			return fmt.Errorf("OAuth server has no dynamic registration endpoint; use fyc mcp login %q --client-id ID", cfg.Name)
 		}
 		registered, err := oauthex.RegisterClient(ctx, meta.RegistrationEndpoint, &oauthex.ClientRegistrationMetadata{
 			RedirectURIs: []string{creds.RedirectURL}, TokenEndpointAuthMethod: "none",
-			GrantTypes: []string{"authorization_code", "refresh_token"}, ResponseTypes: []string{"code"}, ClientName: "fuckyourcli",
+			GrantTypes: []string{"authorization_code", "refresh_token"}, ResponseTypes: []string{"code"}, ClientName: "fyc",
 			Scope: strings.Join(creds.Scopes, " "),
 		}, client)
 		if err != nil {
@@ -184,7 +184,7 @@ func saveLocked(ctx context.Context, cfg types.MCPServerConfig, secrets Store, c
 }
 
 func discover(ctx context.Context, cfg types.MCPServerConfig, client *http.Client) (*oauthex.ProtectedResourceMetadata, *authMetadata, []string, error) {
-	body := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"fuckyourcli","version":"1"}}}`
+	body := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"fyc","version":"1"}}}`
 	method := http.MethodPost
 	var payload io.Reader = strings.NewReader(body)
 	if cfg.Transport == "sse" {
@@ -325,9 +325,9 @@ func waitForCode(ctx context.Context, listener net.Listener, callback *url.URL, 
 		}
 		once.Do(func() { results <- res })
 		if res.err != nil {
-			http.Error(w, "Authentication failed; return to fuckyourcli.", http.StatusBadRequest)
+			http.Error(w, "Authentication failed; return to fyc.", http.StatusBadRequest)
 		} else {
-			fmt.Fprintln(w, "Authentication complete. Return to fuckyourcli.")
+			fmt.Fprintln(w, "Authentication complete. Return to fyc.")
 		}
 	})
 	server := &http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 5 * time.Second, MaxHeaderBytes: 32 << 10}

@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"fuckyourcli/reasoning"
-	"fuckyourcli/store"
+	"fyc/reasoning"
+	"fyc/store"
 )
 
 func TestReasoningConfigIntentRoundTrip(t *testing.T) {

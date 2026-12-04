@@ -3,11 +3,11 @@ package main
 
 import (
 	"encoding/json"
-	"fuckyourcli/config"
-	"fuckyourcli/modes"
-	"fuckyourcli/store"
-	"fuckyourcli/types"
-	"fuckyourcli/ui"
+	"fyc/config"
+	"fyc/modes"
+	"fyc/store"
+	"fyc/types"
+	"fyc/ui"
 	"os"
 	"path/filepath"
 	"strings"

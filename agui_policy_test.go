@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/agui"
-	"fuckyourcli/tools"
+	"fyc/agui"
+	"fyc/tools"
 )
 
 // TestInteractorAppliesTheThreadPolicy proves the switch is per conversation

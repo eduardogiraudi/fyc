@@ -12,7 +12,7 @@ import (
 	"syscall"
 	"time"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 // maxRequestBytes caps the size of a RunAgentInput body.

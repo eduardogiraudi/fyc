@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"fuckyourcli/store"
-	"fuckyourcli/ui"
+	"fyc/store"
+	"fyc/ui"
 )
 
 // systemPromptHelp is the English help block shown in the System Prompt

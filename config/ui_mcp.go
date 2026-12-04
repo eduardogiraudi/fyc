@@ -2,8 +2,8 @@ package config
 
 import (
 	"fmt"
-	"fuckyourcli/types"
-	"fuckyourcli/ui"
+	"fyc/types"
+	"fyc/ui"
 	"strings"
 )
 

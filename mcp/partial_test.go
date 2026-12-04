@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/types"
+	"fyc/types"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )

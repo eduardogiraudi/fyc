@@ -12,11 +12,11 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/agui"
-	"fuckyourcli/config"
-	"fuckyourcli/modes"
-	"fuckyourcli/providers"
-	"fuckyourcli/types"
+	"fyc/agui"
+	"fyc/config"
+	"fyc/modes"
+	"fyc/providers"
+	"fyc/types"
 )
 
 func TestAutoCompactDecision(t *testing.T) {

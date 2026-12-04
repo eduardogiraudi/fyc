@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"fuckyourcli/reasoning"
-	"fuckyourcli/types"
+	"fyc/reasoning"
+	"fyc/types"
 )
 
 // GeminiProvider implements the Provider interface for Google Gemini API

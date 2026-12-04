@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 func TestCompactionTranscriptIsCompactAndCapsLargeResults(t *testing.T) {

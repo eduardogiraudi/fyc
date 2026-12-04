@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"fuckyourcli/reasoning"
+	"fyc/reasoning"
 )
 
 func TestLegacyReasoningIntent(t *testing.T) {

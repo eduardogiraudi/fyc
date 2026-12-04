@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 // TestConvertMessagesToAnthropicParallelToolResults verifies that the tool_result

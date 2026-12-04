@@ -15,8 +15,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"fuckyourcli/store"
-	"fuckyourcli/types"
+	"fyc/store"
+	"fyc/types"
 )
 
 type contextKey int

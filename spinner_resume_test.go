@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	"fuckyourcli/ui"
+	"fyc/ui"
 )
 
 // A tool that asks for permission (sh, write, git_*, ...) releases the terminal

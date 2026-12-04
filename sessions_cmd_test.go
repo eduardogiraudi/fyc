@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/agui"
-	"fuckyourcli/providers"
-	"fuckyourcli/store"
-	"fuckyourcli/types"
+	"fyc/agui"
+	"fyc/providers"
+	"fyc/store"
+	"fyc/types"
 )
 
 // captureStdout runs fn with os.Stdout redirected and returns what it printed.

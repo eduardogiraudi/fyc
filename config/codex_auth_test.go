@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/providers"
+	"fyc/providers"
 )
 
 // saveConfig snapshots the package-level config so a test can mutate it

@@ -16,7 +16,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 // reply is one scripted transport answer: a response, or a transport error.

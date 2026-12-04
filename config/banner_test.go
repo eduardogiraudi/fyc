@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"fuckyourcli/store"
+	"fyc/store"
 )
 
 func TestCompactBannerDefaults(t *testing.T) {

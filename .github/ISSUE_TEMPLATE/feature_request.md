@@ -1,6 +1,6 @@
 ---
 name: ✨ Feature Request
-about: Suggest an idea for fuckyourcli
+about: Suggest an idea for fyc
 title: '[FEATURE] '
 labels: enhancement
 assignees: ''

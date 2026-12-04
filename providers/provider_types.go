@@ -1,8 +1,8 @@
 package providers
 
 import (
-	"fuckyourcli/logger"
-	"fuckyourcli/types"
+	"fyc/logger"
+	"fyc/types"
 )
 
 // StreamResult represents the result of a streaming chat completion

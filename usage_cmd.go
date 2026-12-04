@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"fuckyourcli/logger"
-	"fuckyourcli/ui"
+	"fyc/logger"
+	"fyc/ui"
 )
 
 // usageLabelW is the width of the first column. Rows are built as plain text

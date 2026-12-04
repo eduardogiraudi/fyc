@@ -1,6 +1,6 @@
 # AGENTS.md
 
-fuckyourcli (fyc) is a Go CLI coding agent. Single Go module `fuckyourcli`, Go 1.25.
+fyc is a Go CLI coding agent. Single Go module `fyc`, Go 1.25.
 
 ## Build & test
 - The sandbox masks `.git`: always pass `-buildvcs=false` to Go commands.
@@ -20,7 +20,7 @@ fuckyourcli (fyc) is a Go CLI coding agent. Single Go module `fuckyourcli`, Go 1
 - `mcpauth/` — explicit MCP OAuth login, non-interactive renewal. The secret-store adapter lives in `config/mcp_oauth.go` to avoid a config/tools/mcp import cycle. Both HTTP transports, including reconnects, use the same credential-aware client; never open browsers during startup. Refresh-token rotation is locked per server before locking auth.json, with credentials reloaded after the first lock; `SaveE` shares the auth.json lock so settings saves cannot overwrite rotated tokens. Metadata/token traffic validates and pins DNS and refuses redirects.
 - `crawl/` — HTTP-first search/extraction with browser fallback. Playwright URL routes do not intercept redirect hops: keep the browser's validating proxy and DNS-pinned HTTP dialing when changing network code. A shared fetch retains context values but is cancelled only when its last subscriber leaves.
 - `reasoning/` — provider-independent thinking intent plus per-transport wire translation (no I/O; see `reasoning/intent.go` for the model)
-- `models/` — models.dev catalog, a standalone JSON file at `store.ConfigDir()/models.json` (never embedded; refresh with `./update_catalog.sh` or `fuckyourcli models update`); informational, consumed by `/reasoning`
+- `models/` — models.dev catalog, a standalone JSON file at `store.ConfigDir()/models.json` (never embedded; refresh with `./update_catalog.sh` or `fyc models update`); informational, consumed by `/reasoning`
 - `codexversion/` — upstream Codex compatibility version, not fyc's release version; `VERSION` is embedded for offline/plain builds and refreshed before release tags. Build-time HTTP resolution is separate from Go compilation; never require Node or an installed Codex.
 - `mcp/` — MCP client manager. A `ClientSession` must outlive its setup context: the SDK binds the SSE hanging GET (and a stdio process) to the context given to `Connect`, so `connectSession` detaches it and bounds only the handshake with a watchdog; the manager keeps each session's cancel func and releases it on reconnect and `Shutdown`.
 - `providers/`, `ui/`, `lsp/`, `modes/`, `store/`, `types/`, `agui/`

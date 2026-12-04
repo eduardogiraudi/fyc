@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/config"
-	"fuckyourcli/modes"
-	"fuckyourcli/types"
+	"fyc/config"
+	"fyc/modes"
+	"fyc/types"
 )
 
 type retrySink struct {

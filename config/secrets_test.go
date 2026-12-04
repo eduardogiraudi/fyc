@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/store"
+	"fyc/store"
 )
 
 // readRawConfig decodes the on-disk config.json for structural assertions.

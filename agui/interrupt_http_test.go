@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 // interruptRunner mirrors the real tool loop at level 2: it announces a tool

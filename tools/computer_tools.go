@@ -12,8 +12,8 @@ import (
 	"sync"
 	"time"
 
-	"fuckyourcli/config"
-	"fuckyourcli/types"
+	"fyc/config"
+	"fyc/types"
 )
 
 // Computer-use tool: drives the user's real desktop (screenshot + mouse +

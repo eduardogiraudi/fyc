@@ -7,7 +7,7 @@ import (
 )
 
 // FileLock is an exclusive advisory lock on a file, used to serialize writers
-// that share state (for example the TUI and `fuckyourcli serve`).
+// that share state (for example the TUI and `fyc serve`).
 type FileLock struct {
 	f    *os.File
 	path string

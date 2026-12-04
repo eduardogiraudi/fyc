@@ -3,7 +3,7 @@ package main
 import (
 	"strings"
 
-	"fuckyourcli/ui"
+	"fyc/ui"
 )
 
 // transcriptMaxLines bounds the transcript kept in memory. The alternate screen

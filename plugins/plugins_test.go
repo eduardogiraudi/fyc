@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 func fixture(t *testing.T) string {

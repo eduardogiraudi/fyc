@@ -13,8 +13,8 @@ import (
 	"testing/synctest"
 	"time"
 
-	"fuckyourcli/store"
-	"fuckyourcli/types"
+	"fyc/store"
+	"fyc/types"
 )
 
 func TestCrossProcessActiveLeaseAndCrashRecovery(t *testing.T) {

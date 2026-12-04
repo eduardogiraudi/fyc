@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/mcpauth"
-	"fuckyourcli/types"
+	"fyc/mcpauth"
+	"fyc/types"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"golang.org/x/oauth2"

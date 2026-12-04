@@ -8,8 +8,8 @@ import (
 	"sort"
 	"strings"
 
-	"fuckyourcli/store"
-	"fuckyourcli/types"
+	"fyc/store"
+	"fyc/types"
 )
 
 // This file implements the secret-reference mechanism. config.json stores only

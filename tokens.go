@@ -18,9 +18,9 @@ import (
 	"encoding/json"
 	"math"
 
-	"fuckyourcli/config"
-	"fuckyourcli/reasoning"
-	"fuckyourcli/types"
+	"fyc/config"
+	"fyc/reasoning"
+	"fyc/types"
 )
 
 // charsPerToken is the rough character-to-token ratio used by the estimator.

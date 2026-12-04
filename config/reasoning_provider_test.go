@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"fuckyourcli/reasoning"
-	"fuckyourcli/store"
+	"fyc/reasoning"
+	"fyc/store"
 )
 
 func TestReasoningProviderIntentOr(t *testing.T) {

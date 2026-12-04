@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/config"
+	"fyc/config"
 )
 
 // A read-only git call without a path answers for every allowed root that is a

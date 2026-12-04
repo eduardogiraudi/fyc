@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/config"
+	"fyc/config"
 )
 
 func TestParseKeyCombo(t *testing.T) {

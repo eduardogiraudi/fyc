@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/tools"
+	"fyc/tools"
 )
 
 func TestPreparePromptFiles(t *testing.T) {

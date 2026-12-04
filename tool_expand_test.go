@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/types"
-	"fuckyourcli/ui"
+	"fyc/types"
+	"fyc/ui"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"

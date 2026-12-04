@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 const maxStreamLineBytes = 8 * 1024 * 1024

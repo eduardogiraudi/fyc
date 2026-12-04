@@ -9,11 +9,11 @@ import (
 	"strings"
 	"time"
 
-	"fuckyourcli/config"
-	"fuckyourcli/models"
+	"fyc/config"
+	"fyc/models"
 )
 
-// runModelsCommand implements `fuckyourcli models [update|list]`: it refreshes
+// runModelsCommand implements `fyc models [update|list]`: it refreshes
 // the local models.dev catalog (reasoning capabilities, limits, ...) used by
 // /reasoning and by the reasoning translation tables, and lists the providers
 // and models this configuration can sample with.
@@ -21,8 +21,8 @@ func runModelsCommand(args []string) error {
 	if len(args) == 0 {
 		providers, count := models.Load().Stats()
 		fmt.Printf("models catalog: %d providers, %d models (stored at %s)\n", providers, count, models.Path())
-		fmt.Println("Run 'fuckyourcli models update' to fetch the latest from models.dev.")
-		fmt.Println("Run 'fuckyourcli models list' to see the providers and models this configuration offers.")
+		fmt.Println("Run 'fyc models update' to fetch the latest from models.dev.")
+		fmt.Println("Run 'fyc models list' to see the providers and models this configuration offers.")
 		return nil
 	}
 	switch args[0] {
@@ -31,7 +31,7 @@ func runModelsCommand(args []string) error {
 	case "list":
 		return runModelsList(args[1:])
 	}
-	return fmt.Errorf("unknown subcommand %q (usage: fuckyourcli models [update|list])", args[0])
+	return fmt.Errorf("unknown subcommand %q (usage: fyc models [update|list])", args[0])
 }
 
 func runModelsUpdate() error {
@@ -108,7 +108,7 @@ func runModelsList(args []string) error {
 		return enc.Encode(out)
 	}
 	if len(out.Providers) == 0 {
-		fmt.Println("No provider configured. Run 'fuckyourcli config' first.")
+		fmt.Println("No provider configured. Run 'fyc config' first.")
 		return nil
 	}
 	for _, entry := range out.Providers {

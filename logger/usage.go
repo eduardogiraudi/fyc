@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"fuckyourcli/store"
+	"fyc/store"
 )
 
 const (

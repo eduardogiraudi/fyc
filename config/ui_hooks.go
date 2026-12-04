@@ -1,6 +1,6 @@
 package config
 
-import "fuckyourcli/ui"
+import "fyc/ui"
 
 // EditHooks shows the tool-hooks editor and persists the changes.
 // Returns true when something changed.

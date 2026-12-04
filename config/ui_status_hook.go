@@ -1,7 +1,7 @@
 package config
 
 import (
-	"fuckyourcli/ui"
+	"fyc/ui"
 )
 
 // EditStatusBarHook shows the status-bar hook editor. The provider is selected

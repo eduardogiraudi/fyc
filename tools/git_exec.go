@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 // ── git execution layer ──────────────────────────────────────────────────────

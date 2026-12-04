@@ -6,7 +6,7 @@ import (
 	"os"
 	"time"
 
-	"fuckyourcli/internal/releasenotes"
+	"fyc/internal/releasenotes"
 )
 
 func main() {

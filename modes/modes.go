@@ -3,7 +3,7 @@ package modes
 import (
 	"strings"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 type Mode struct {
@@ -193,7 +193,7 @@ var TutorialMode = Mode{
 	Prefix:        "/tutorial",
 	Description:   "Answer questions about using fyc.",
 	ToolsDisabled: true,
-	Instructions: `You are in TUTORIAL MODE for fuckyourcli (fyc).
+	Instructions: `You are in TUTORIAL MODE for fyc.
 Answer questions about using fyc from the product documentation provided below.
 Give practical, current instructions with relevant commands and examples. Be concise and do not invent features. If the documentation does not answer the question, say so plainly. If the user wants something done rather than explained, show them how to do it in fyc and mention they can leave tutorial mode to have you do it.
 

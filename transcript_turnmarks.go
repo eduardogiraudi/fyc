@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"fuckyourcli/ui"
+	"fyc/ui"
 )
 
 // Turn boundaries keep the alt-screen transcript and the conversation aligned:

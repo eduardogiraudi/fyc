@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"fuckyourcli/config"
-	"fuckyourcli/types"
+	"fyc/config"
+	"fyc/types"
 )
 
 // ── git tool helpers ─────────────────────────────────────────────────────────
@@ -38,7 +38,7 @@ func gitSetupError(workspaceRoot string) string {
 		return "error: git is not installed or not on PATH (the git tools require git >= 2.23)"
 	}
 	if _, ok := gitRepoRootFor(workspaceRoot); !ok {
-		return "error: the workspace is not inside a git repository — enable git_init (Enable/Disable Tools) to create one, or start fuckyourcli inside a repository"
+		return "error: the workspace is not inside a git repository — enable git_init (Enable/Disable Tools) to create one, or start fyc inside a repository"
 	}
 	return ""
 }

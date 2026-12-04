@@ -1,5 +1,5 @@
 package modes
 
-import "fuckyourcli/docs"
+import "fyc/docs"
 
 var tutorialDocs = docs.TutorialDocs

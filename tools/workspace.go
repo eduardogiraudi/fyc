@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"fuckyourcli/store"
+	"fyc/store"
 )
 
 // Workspace is the set of directories one tool call may touch. Primary is the

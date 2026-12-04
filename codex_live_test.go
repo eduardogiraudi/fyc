@@ -14,10 +14,10 @@ import (
 	"testing"
 	"time"
 
-	"fuckyourcli/config"
-	"fuckyourcli/providers"
-	"fuckyourcli/reasoning"
-	"fuckyourcli/types"
+	"fyc/config"
+	"fyc/providers"
+	"fyc/reasoning"
+	"fyc/types"
 )
 
 // TestLiveCodexEncryptedReasoningReplay is the live check of Appendice A.12: it
@@ -55,7 +55,7 @@ func TestLiveCodexEncryptedReasoningReplay(t *testing.T) {
 	t.Logf("live Codex check: model=%q effort=%q (override with FYC_CODEX_MODEL / FYC_CODEX_EFFORT)", model, effort)
 	token, err := config.CodexFreshAccessToken()
 	if err != nil {
-		t.Skipf("no usable Codex credentials (%v): run 'fuckyourcli config' first", err)
+		t.Skipf("no usable Codex credentials (%v): run 'fyc config' first", err)
 	}
 
 	// Every outgoing body is captured, so "the blob was replayed" is observed on
@@ -153,7 +153,7 @@ func TestLiveCodexWireDump(t *testing.T) {
 	cfg := config.Get()
 	token, err := config.CodexFreshAccessToken()
 	if err != nil {
-		t.Skipf("no usable Codex credentials (%v): run 'fuckyourcli config' first", err)
+		t.Skipf("no usable Codex credentials (%v): run 'fyc config' first", err)
 	}
 
 	if models, err := providers.GetCodexModels(token); err != nil {
@@ -206,7 +206,7 @@ func TestLiveCodexWireDump(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "text/event-stream")
 	req.Header.Set("OpenAI-Beta", "responses=v1")
-	req.Header.Set("User-Agent", "fuckyourcli/1.0")
+	req.Header.Set("User-Agent", "fyc/1.0")
 
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {

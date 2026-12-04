@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 // ── L1 human-in-the-loop ─────────────────────────────────────────────────────

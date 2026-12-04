@@ -1,6 +1,6 @@
 #Requires -Version 5.1
 <#
-setup.ps1 — download and install a prebuilt fuckyourcli release (no Go toolchain).
+setup.ps1 — download and install a prebuilt fyc release (no Go toolchain).
 
     irm https://raw.githubusercontent.com/eduardogiraudi/fyc/master/setup.ps1 | iex
 
@@ -16,7 +16,7 @@ Options (when run as a file; with `| iex` use the environment variables):
     -NoSkills          do not install the bundled skills
     -NoPathUpdate      do not touch the user PATH
     -NoProfileUpdate   do not write the completion line into $PROFILE
-    -SkipSandboxSetup  do not run 'fuckyourcli sandbox setup' (no UAC)
+    -SkipSandboxSetup  do not run 'fyc sandbox setup' (no UAC)
     -NoCompletion      do not install the PowerShell completion
 
 Environment: FYC_VERSION, FYC_INSTALL_DIR, FYC_SYSTEM_INSTALL=1, FYC_FORCE=1,
@@ -66,7 +66,7 @@ if ($env:OS -ne 'Windows_NT') {
 }
 
 $repo = 'eduardogiraudi/fyc'
-$bin = 'fuckyourcli'
+$bin = 'fyc'
 $appName = 'fyc'
 
 function Get-SetupArch {
@@ -225,11 +225,11 @@ try {
 
     if ($NoCompletion) {
         Write-Host 'completion: skipped (-NoCompletion)'
-    } elseif (Test-Path -LiteralPath (Join-Path $extract 'completions\fuckyourcli.ps1')) {
+    } elseif (Test-Path -LiteralPath (Join-Path $extract 'completions\fyc.ps1')) {
         $compDir = Join-Path $InstallDir 'completions'
-        $compFile = Join-Path $compDir 'fuckyourcli.ps1'
+        $compFile = Join-Path $compDir 'fyc.ps1'
         New-Item -ItemType Directory -Force -Path $compDir | Out-Null
-        Copy-Item -Force (Join-Path $extract 'completions\fuckyourcli.ps1') $compFile
+        Copy-Item -Force (Join-Path $extract 'completions\fyc.ps1') $compFile
         if ($NoProfileUpdate) {
             Write-Host "completion: $compFile (not activated: add to `$PROFILE -> . `"$compFile`")"
         } elseif ([string]::IsNullOrWhiteSpace($PROFILE)) {
@@ -249,7 +249,7 @@ try {
             if ($active) {
                 Write-Host "completion: $compFile (already active in `$PROFILE)"
             } else {
-                Add-Content -LiteralPath $PROFILE -Encoding UTF8 -Value ("`r`n# fuckyourcli: PowerShell completion`r`n. `"$compFile`"`r`n")
+                Add-Content -LiteralPath $PROFILE -Encoding UTF8 -Value ("`r`n# fyc: PowerShell completion`r`n. `"$compFile`"`r`n")
                 Write-Host "completion: $compFile (activated in `$PROFILE, restart the terminal)"
             }
             # A $PROFILE is itself a script: under Restricted/AllSigned PowerShell
@@ -344,7 +344,7 @@ if ($compFile) {
 }
 Write-Host "  config:     $configDir  (config.json)"
 if ($SkipSandboxSetup) {
-    Write-Host '  sandbox:    not configured; run:  fuckyourcli sandbox setup'
+    Write-Host '  sandbox:    not configured; run:  fyc sandbox setup'
 }
 Write-Host ''
 Write-Host "Note: on Windows the 'sh' tool executes commands via cmd.exe (cmd syntax),"

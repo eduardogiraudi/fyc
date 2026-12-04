@@ -2,8 +2,8 @@ package config
 
 import (
 	"fmt"
-	"fuckyourcli/providers"
-	"fuckyourcli/ui"
+	"fyc/providers"
+	"fyc/ui"
 )
 
 // addNewProvider shows the submenu for adding a new provider.

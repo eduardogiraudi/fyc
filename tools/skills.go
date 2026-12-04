@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"fuckyourcli/plugins"
-	"fuckyourcli/store"
+	"fyc/plugins"
+	"fyc/store"
 )
 
 // discoverSkills scans known locations for skill directories containing SKILL.md files.

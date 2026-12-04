@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/ui"
+	"fyc/ui"
 )
 
 // turnTranscript builds a transcript with three turns of two blocks each.

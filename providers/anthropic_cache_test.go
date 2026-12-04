@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/reasoning"
-	"fuckyourcli/types"
+	"fyc/reasoning"
+	"fyc/types"
 )
 
 // anthropicCachedStream is a complete stream whose usage reports both a cache

@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/config"
-	"fuckyourcli/models"
-	"fuckyourcli/store"
-	"fuckyourcli/ui"
+	"fyc/config"
+	"fyc/models"
+	"fyc/store"
+	"fyc/ui"
 )
 
 func temperatureConfigLoader(t *testing.T) func(config.Config) {

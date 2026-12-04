@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 // TestReasoningContentAliases pins the three names the same reasoning text

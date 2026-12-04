@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"fuckyourcli/config"
+	"fyc/config"
 )
 
 // TestDetectBrowserPrefersConfiguredPaths pins the discovery priority: a

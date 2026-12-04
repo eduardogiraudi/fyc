@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/store"
+	"fyc/store"
 	"golang.org/x/sys/windows"
 )
 

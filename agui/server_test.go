@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/types"
+	"fyc/types"
 )
 
 // fakeRunner emits a scripted turn: one text message, one tool call, stats.

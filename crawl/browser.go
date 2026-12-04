@@ -11,7 +11,7 @@ import (
 	"runtime"
 	"sync"
 
-	"fuckyourcli/config"
+	"fyc/config"
 
 	"github.com/mxschmitt/playwright-go"
 )

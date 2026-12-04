@@ -9,7 +9,7 @@ import (
 	"os/exec"
 	"strings"
 
-	"fuckyourcli/store"
+	"fyc/store"
 )
 
 // MaybeRunAsSandboxChild is a no-op on Darwin: we use external sandbox-exec,

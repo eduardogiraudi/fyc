@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"fuckyourcli/crawl"
-	"fuckyourcli/store"
+	"fyc/crawl"
+	"fyc/store"
 )
 
 // executeUpdateUserPreferencesTool handles the "update_user_preferences" case.

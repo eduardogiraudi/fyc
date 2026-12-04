@@ -5,9 +5,9 @@ import (
 	"strings"
 	"time"
 
-	"fuckyourcli/tools"
-	"fuckyourcli/types"
-	"fuckyourcli/ui"
+	"fyc/tools"
+	"fyc/types"
+	"fyc/ui"
 )
 
 // sessionAge renders a coarse "time ago" label for the session list.

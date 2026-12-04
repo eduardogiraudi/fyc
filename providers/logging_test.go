@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"fuckyourcli/logger"
-	"fuckyourcli/types"
+	"fyc/logger"
+	"fyc/types"
 )
 
 func providerLogEvents(t *testing.T, session string) []logger.Event {

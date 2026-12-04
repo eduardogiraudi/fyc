@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-// BuildVersion can be supplied through -X fuckyourcli/codexversion.BuildVersion.
+// BuildVersion can be supplied through -X fyc/codexversion.BuildVersion.
 // Plain go builds use the tracked VERSION file instead.
 var BuildVersion string
 
@@ -154,7 +154,7 @@ func (f Fetcher) get(ctx context.Context, endpoint string) ([]byte, error) {
 		return nil, err
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "fuckyourcli-codex-version")
+	req.Header.Set("User-Agent", "fyc-codex-version")
 	client := f.Client
 	if client == nil {
 		client = http.DefaultClient

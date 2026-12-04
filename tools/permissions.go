@@ -7,9 +7,9 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"fuckyourcli/config"
-	"fuckyourcli/types"
-	"fuckyourcli/ui"
+	"fyc/config"
+	"fyc/types"
+	"fyc/ui"
 
 	"github.com/sergi/go-diff/diffmatchpatch"
 )

@@ -4,9 +4,9 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 
-	"fuckyourcli/modes"
-	"fuckyourcli/types"
-	"fuckyourcli/ui"
+	"fyc/modes"
+	"fyc/types"
+	"fyc/ui"
 )
 
 type retryRequest struct {
