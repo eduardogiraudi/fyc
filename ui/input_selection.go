@@ -1,6 +1,10 @@
 package ui
 
-import "github.com/charmbracelet/x/ansi"
+import (
+	"unicode"
+
+	"github.com/charmbracelet/x/ansi"
+)
 
 // visualSpan is the slice of the buffer one row of ViewRows drew: row `line` of
 // the buffer, runes [first,last). Rows of the suggestion window have no span,
@@ -93,6 +97,100 @@ func (m inputModel) CursorAt(row, col int) InputModel {
 	m.row = span.line
 	m.col = span.first + cellOffset(line[span.first:span.last], col-gutter)
 	return m
+}
+
+// WordAt reports the display cells the word under one cell of ViewRows covers,
+// the end column included (see selectionSpan), so a double click can select
+// exactly the cells a drag over that word would. The cells are the rendering's
+// own, prompt gutter included; ok is false when there is no word under the
+// pointer — a blank cell, the padding after the text, or a row of the suggestion
+// window, which draws no text of the buffer. A cell on the prompt decoration
+// belongs to the first rune of its row, the same way CursorAt reads it.
+//
+// The word is the run of runes of the same class the caret motions already use
+// (isWordRune: neither space nor punctuation), so a path stays whole but its
+// separators can be picked on their own, and a run stops at whitespace.
+func (m inputModel) WordAt(row, col int) (startRow, startCol, endRow, endCol int, ok bool) {
+	spans := m.visualSpans()
+	if row < 0 || row >= len(spans) {
+		// Rows past the buffer are the suggestion window, which draws no text.
+		return 0, 0, 0, 0, false
+	}
+	span := spans[row]
+	line := m.lines[span.line]
+	gutter := len([]rune(m.promptPrefix()))
+	at := span.first + cellOffset(line[span.first:span.last], col-gutter)
+	if at >= len(line) || unicode.IsSpace(line[at]) {
+		return 0, 0, 0, 0, false
+	}
+	word := isWordRune(line[at])
+	first := at
+	for first > 0 && !unicode.IsSpace(line[first-1]) && isWordRune(line[first-1]) == word {
+		first--
+	}
+	last := at + 1
+	for last < len(line) && !unicode.IsSpace(line[last]) && isWordRune(line[last]) == word {
+		last++
+	}
+
+	startRow, startCol, ok = m.cellOf(spans, span.line, first)
+	if !ok {
+		return 0, 0, 0, 0, false
+	}
+	endRow, endCol, ok = m.cellOf(spans, span.line, last-1)
+	if !ok {
+		return 0, 0, 0, 0, false
+	}
+	return startRow, startCol, endRow, endCol, true
+}
+
+// LineAt reports the display cells the whole logical line under a row of
+// ViewRows covers, the end column included and the line's newline excluded, so a
+// triple click selects what a terminal selects: every row the line was wrapped
+// into, and nothing of the line under it. ok is false for the rows past the
+// buffer (the suggestion window) and for an empty line, which has no cell to
+// select.
+func (m inputModel) LineAt(row int) (startRow, startCol, endRow, endCol int, ok bool) {
+	spans := m.visualSpans()
+	if row < 0 || row >= len(spans) {
+		return 0, 0, 0, 0, false
+	}
+	line := spans[row].line
+	if len(m.lines[line]) == 0 {
+		return 0, 0, 0, 0, false
+	}
+	// The virtual empty row a cursor lands on at an exact wrap boundary drew no
+	// text, so the line ends on the last row that did.
+	first, last := -1, -1
+	for i, span := range spans {
+		if span.line != line || span.last <= span.first {
+			continue
+		}
+		if first < 0 {
+			first = i
+		}
+		last = i
+	}
+	if last < 0 {
+		return 0, 0, 0, 0, false
+	}
+	gutter := len([]rune(m.promptPrefix()))
+	tail := spans[last]
+	return first, gutter, last,
+		gutter + ansi.StringWidth(string(m.lines[line][tail.first:tail.last])) - 1, true
+}
+
+// cellOf maps a rune of one buffer line back to the display row of ViewRows that
+// drew it and the cell it starts at, gutter included.
+func (m inputModel) cellOf(spans []visualSpan, line, at int) (row, col int, ok bool) {
+	gutter := len([]rune(m.promptPrefix()))
+	for i, span := range spans {
+		if span.line != line || at < span.first || at >= span.last {
+			continue
+		}
+		return i, gutter + ansi.StringWidth(string(m.lines[line][span.first:at])), true
+	}
+	return 0, 0, false
 }
 
 // cellOffset is how many runes of chunk fall inside the first `cells` display

@@ -3,11 +3,39 @@ package main
 import (
 	"math"
 	"strings"
+	"time"
 
 	"fuckyourcli/ui"
 
 	"github.com/charmbracelet/x/ansi"
 )
+
+// inputDoubleClickDelay is how long two presses on the same cell of the prompt
+// bar still count as a double click: the interval classic terminals use.
+const inputDoubleClickDelay = 400 * time.Millisecond
+
+// inputClick is the last press on the prompt bar and how many presses in a row it
+// continues: the second one selects the word under the pointer, the third the
+// whole line, the way a chain of clicks works in a classic terminal.
+type inputClick struct {
+	count int
+	at    time.Time
+	cell  cellPos
+}
+
+// next is the click count a press on cell, at now, belongs to: the chain goes on
+// while the presses land on the same cell within inputDoubleClickDelay, and
+// starts over at 1 otherwise.
+func (c inputClick) next(cell cellPos, now time.Time) int {
+	if c.count > 0 && c.cell == cell && now.Sub(c.at) <= inputDoubleClickDelay {
+		return c.count + 1
+	}
+	return 1
+}
+
+// reset forgets the chain, so the next press cannot continue it: a click anywhere
+// but the prompt bar ends the sequence.
+func (c *inputClick) reset() { *c = inputClick{} }
 
 // rowsSelection is a drag selection over the rows one part of the frame drew.
 // The transcript keeps its own selection (its rows outlive a frame, so it can

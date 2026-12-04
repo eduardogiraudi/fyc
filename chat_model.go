@@ -95,6 +95,10 @@ type chatModel struct {
 	// the one selection that survives its drag: the next key acts on it (see
 	// applyInputSelection).
 	inputSel rowsSelection
+	// lastClick is the last press on the prompt bar and how many presses in a
+	// row it continues: the second selects the word under the pointer and the
+	// third the whole line (see selectClicks).
+	lastClick inputClick
 
 	// hit is the geometry of the clickable parts of the last frame (the mode
 	// badge and the "rows below" hint). It hangs off a pointer because View
@@ -297,6 +301,10 @@ func (m chatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// A press that lands on a button is a click, not the start of a text
 		// selection: the drag would otherwise highlight the status bar too.
 		if msg.Action == tea.MouseActionPress && msg.Button == tea.MouseButtonLeft {
+			// A chain of clicks only goes on along presses on the same cell of
+			// the prompt bar: any other press ends it.
+			previousClick := m.lastClick
+			m.lastClick.reset()
 			switch m.hitAt(msg.X, msg.Y) {
 			case hoverMode:
 				return m, m.toggleAutoModeCmd()
@@ -316,6 +324,16 @@ func (m chatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			// instead of a transcript row.
 			if row := m.inputRowAt(msg.Y); row >= 0 {
 				m.transcript.SelectionClear()
+				cell, now := cellPos{row: row, col: msg.X}, time.Now()
+				clicks := previousClick.next(cell, now)
+				m.lastClick = inputClick{count: clicks, at: now, cell: cell}
+				// A second press selects the word under the pointer and a third
+				// one the whole line, the way a terminal does: the release copies
+				// it like a drag's, and the selection stays painted for the next
+				// key.
+				if clicked, ok := m.selectClicks(row, msg.X, clicks); ok {
+					return clicked, nil
+				}
 				m.inputSel.start(row, msg.X)
 				// A click is also a caret move: the press starts the drag, but
 				// with no drag it must leave the cursor where the pointer is.
@@ -874,6 +892,32 @@ func (m chatModel) inputView() string {
 // rendering.
 func (m chatModel) inputRows() ([]string, []int) {
 	return m.input.ViewRows()
+}
+
+// selectClicks replaces the selection with what a multiple click on the prompt
+// bar covers instead of starting a drag: the word under the pointer for a double
+// click, the whole logical line — every row it was wrapped into, and nothing of
+// the next line — from the third one on. ok is false when there is nothing to
+// select there, and the press then starts a drag as usual.
+func (m chatModel) selectClicks(row, col, clicks int) (chatModel, bool) {
+	if clicks < 2 {
+		return m, false
+	}
+	var startRow, startCol, endRow, endCol int
+	var ok bool
+	if clicks == 2 {
+		startRow, startCol, endRow, endCol, ok = m.input.WordAt(row, col)
+	} else {
+		startRow, startCol, endRow, endCol, ok = m.input.LineAt(row)
+	}
+	if !ok {
+		return m, false
+	}
+	m.inputSel.start(startRow, startCol)
+	m.inputSel.extend(endRow, endCol)
+	// The caret still goes where the pointer is, like a plain click.
+	m.input = m.input.CursorAt(row, col)
+	return m, true
 }
 
 // applyInputSelection consumes a drag selection of the input bar with a key
