@@ -19,7 +19,9 @@ func inputRowOf(t *testing.T, m chatModel, rows []string) int {
 	if m.hit == nil || !m.hit.inputOK || m.hit.inputRow < 0 || m.hit.inputRows < 1 {
 		t.Fatalf("the frame draws no input bar:\n%s", strings.Join(rows, "\n"))
 	}
-	if row := rows[m.hit.inputRow]; !strings.HasPrefix(ansi.Strip(row), "> ") {
+	// The prompt is "> " or "(<branch>) > " depending on whether the tests run
+	// inside a checkout, so the marker is what must be there, not its width.
+	if row := rows[m.hit.inputRow]; !strings.HasSuffix(strings.TrimRight(ansi.Strip(row), " "), ">") {
 		t.Fatalf("the first row of the input bar carries no prompt: %q", row)
 	}
 	last := m.hit.inputRow + m.hit.inputRows
