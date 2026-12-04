@@ -31,7 +31,12 @@ type StreamNewlineMsg struct{}
 // verbatim in the scrollback. Session replay uses it: history text must land as
 // completed output, never through the markdown stream renderer (which would
 // re-wrap and re-highlight what was already rendered).
-type StreamPrintMsg struct{ Text string }
+type StreamPrintMsg struct {
+	Text string
+	// Prompt marks the echo of a submitted prompt: the transcript keeps one
+	// empty row between it and the conversation around it.
+	Prompt bool
+}
 
 // StreamStatsMsg carries provider info and token stats to be rendered above the input.
 type StreamStatsMsg struct {

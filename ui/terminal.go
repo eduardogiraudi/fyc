@@ -194,13 +194,16 @@ func formatTokenCount(n int) string {
 	return s + unit
 }
 
-// RenderProviderInfo returns a formatted string showing current provider, model and mode (auto/manual)
+// RenderProviderInfo returns a formatted string showing current provider, model
+// and mode (auto/manual). An empty temperature means no temperature is sent at
+// all, so the segment is left out instead of being advertised.
 func RenderProviderInfo(providerInfo, temperature, mode string) string {
-	return fmt.Sprintf("%s %s %s",
-		InfoStyle.Render("[Provider: ")+TitleStyle.Render(providerInfo)+InfoStyle.Render("]"),
-		InfoStyle.Render("[Temp: ")+TitleStyle.Render(temperature)+InfoStyle.Render("]"),
-		ModeSegment(mode),
-	)
+	parts := []string{InfoStyle.Render("[Provider: ") + TitleStyle.Render(providerInfo) + InfoStyle.Render("]")}
+	if temperature != "" {
+		parts = append(parts, InfoStyle.Render("[Temp: ")+TitleStyle.Render(temperature)+InfoStyle.Render("]"))
+	}
+	parts = append(parts, ModeSegment(mode))
+	return strings.Join(parts, " ")
 }
 
 // ModeSegment renders the trailing "[Mode: x]" part of RenderProviderInfo. The

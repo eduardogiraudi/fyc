@@ -194,7 +194,7 @@ The configuration flow can manage:
 - one or more Anthropic Messages API providers
 - an optional `models_url` on every provider entry: the full URL of its model list, for providers that do not publish it under the chat base URL (Azure deployments, GitHub Models, a separate catalog host, or a list that needs a query string). It is used verbatim, query string included, so a bearer key still authenticates the same way. Without it the list is fetched from `<base_url>/models`, and a base URL that already carries the chat endpoint (`…/chat/completions`, `…/responses`, `…/messages`) has that suffix swapped. Edit it under **Manage Providers → Edit → Models URL** (a single `-` resets it); it is also asked when creating a provider in the setup wizard.
 - OpenAI Codex OAuth tokens and model
-- global temperature
+- global temperature (`temperature`). Negative means omitted: requests carry no temperature at all and the provider's own default applies (the built-in default in a fresh install)
 - reasoning / thinking settings
 - MCP server definitions, including enable/disable state
 - built-in tool enable/disable state (`tool_states`)
@@ -224,7 +224,7 @@ Example OpenAI-compatible local provider:
       "model": "gemma4:31b-cloud"
     }
   ],
-  "temperature": 0.1,
+  "temperature": -1,
   "max_media": 10,
   "reasoning": {"mode": "effort", "effort": "high"},
   "compaction_enabled": true,
@@ -339,7 +339,7 @@ Inside the chat:
 | `/clear` | Clear chat context while keeping system messages. |
 | `/retry` | Repeat the last failed provider request without rerunning completed tools. |
 | `/delay <seconds>` | Persistently set delay before model requests. |
-| `/temp [value]` | Show or set global temperature. |
+| `/temp [value\|omit]` | Show or set the global temperature. `/temp omit` (also `off`, `default`) sends no temperature at all, leaving the provider's own default in place; a number between 0.0 and 2.0 is sent as is. |
 | `/reasoning` | Auto wizard for thinking/reasoning: it resolves the active model's profile and lists only what that model can express — Default, Off, Adaptive (when supported) and one row per graded level (Minimal → Max), each showing the concrete request fields it sends. Custom effort, `extra_body` and the per-provider wire fields live under **Advanced**. Warns when the model is not recognised (the default sends nothing). |
 | `/sub on\|off` | Temporarily enable or disable the `spawn_subagents` tool for the current session. Disabled by default. |
 | `/tools` | Open the Enable/Disable Tools menu from chat, then return to chat. |
@@ -365,7 +365,7 @@ A running turn does not lock the input. The commands that only read or change di
 
 ## Status rows
 
-Above the input the chat keeps the provider row (`[Provider: …] [Temp: …] [Mode: …]`), the token stats of the last request and, when configured, the status-bar hook line. Right under the provider row sits the context gauge, drawn only when the models.dev catalog documents the active model's context window:
+Above the input the chat keeps the provider row (`[Provider: …] [Temp: …] [Mode: …]`; the `Temp` segment is drawn only when a temperature is actually sent, so an omitted one never shows), the token stats of the last request and, when configured, the status-bar hook line. Right under the provider row sits the context gauge, drawn only when the models.dev catalog documents the active model's context window:
 
 ```
 [ctx ██████████░░░░░░] 62% 79.4k/128k tokens

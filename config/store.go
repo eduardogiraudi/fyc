@@ -32,7 +32,7 @@ func defaults() Config {
 		AllowFileWrite:                     false,
 		AskFileWriteEach:                   true,
 		Delay:                              0,
-		Temperature:                        0.1,
+		Temperature:                        TemperatureOmitted,
 		GeminiModel:                        "gemini-2.0-flash",
 		AnthropicProviders:                 []OpenAICompatibleProviderConfig{},
 		OpenAICompatibleProviders:          []OpenAICompatibleProviderConfig{},

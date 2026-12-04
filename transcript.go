@@ -23,6 +23,9 @@ type transcriptBlock struct {
 	// result): controls are the rows of rows a click acts on.
 	expand   expandable
 	controls []ui.BlockControl
+	// spaced marks a fold or a chat message: it is never glued to the block
+	// before it (see gapBetween).
+	spaced bool
 }
 
 // expandable is a transcript block whose rows change on a click or on hover.
@@ -95,16 +98,88 @@ type cellPos struct {
 
 // Append adds an already-rendered block whose rows do not need reflow.
 func (t *transcriptState) Append(block string) {
-	t.appendBlock(block, nil)
+	t.appendBlock(block, nil, false)
 }
 
 // AppendRendered retains the source so resizing never reflows truncated rows.
 func (t *transcriptState) AppendRendered(render func(int) string, width int) {
 	t.width = width
-	t.appendBlock(render(width), render)
+	t.appendBlock(render(width), render, false)
 }
 
-func (t *transcriptState) appendBlock(block string, render func(int) string) {
+// AppendMessage is AppendRendered for a chat message (the echo of a submitted
+// prompt): the transcript keeps one empty row between it and the conversation
+// above and below it.
+func (t *transcriptState) AppendMessage(render func(int) string, width int) {
+	t.width = width
+	t.appendBlock(render(width), render, true)
+}
+
+// gapBetween reports whether one empty row separates two blocks: a fold (the
+// machine's work) and a chat message are never glued to the conversation around
+// them, a block that already opens with an empty row needs no second one, and
+// nothing precedes the first block.
+//
+// The gap belongs to the pair, so the incremental appends, a group growing in
+// place, a click that expands a fold and a re-render after a resize all derive
+// the same rows (see withGap and transcriptBlock.spaced).
+func gapBetween(prevLast string, prevExists, prevSpaced bool, first string, spaced bool) bool {
+	if !prevExists || !(prevSpaced || spaced) {
+		return false
+	}
+	return strings.TrimSpace(prevLast) != "" && strings.TrimSpace(first) != ""
+}
+
+// withGap prefixes rows with the separator row gapBetween asks for, moving the
+// controls down with them: a click is matched against the rows the frame draws,
+// and the separator row is part of the block.
+func withGap(rows []string, controls []ui.BlockControl, prevLast string, prevExists, prevSpaced bool, spaced bool) ([]string, []ui.BlockControl) {
+	if len(rows) == 0 || !gapBetween(prevLast, prevExists, prevSpaced, rows[0], spaced) {
+		return rows, controls
+	}
+	out := make([]string, 0, len(rows)+1)
+	return append(append(out, ""), rows...), shiftControls(controls, 1)
+}
+
+// shiftControls moves every control down by n rows.
+func shiftControls(controls []ui.BlockControl, n int) []ui.BlockControl {
+	for i := range controls {
+		controls[i].Row += n
+	}
+	return controls
+}
+
+// lastRow returns the last row of block i, and whether that block has one.
+func (t *transcriptState) lastRow(i int) (string, bool) {
+	if i < 0 || i >= len(t.blocks) || len(t.blocks[i].rows) == 0 {
+		return "", false
+	}
+	rows := t.blocks[i].rows
+	return rows[len(rows)-1], true
+}
+
+// tailSpacing describes the block already on screen, which decides the gap in
+// front of the next one: its last row (if it has any) and whether it is spaced.
+func (t *transcriptState) tailSpacing() (last string, exists, spaced bool) {
+	n := len(t.blocks)
+	if n == 0 {
+		return "", false, false
+	}
+	last, exists = t.lastRow(n - 1)
+	return last, exists, t.blocks[n-1].spaced
+}
+
+// gapForBlock is the spacing in front of block idx, derived from the block that
+// precedes it.
+func (t *transcriptState) gapForBlock(idx int) (string, bool, bool) {
+	if idx <= 0 {
+		return "", false, false
+	}
+	last, exists := t.lastRow(idx - 1)
+	return last, exists, t.blocks[idx-1].spaced
+}
+
+func (t *transcriptState) appendBlock(block string, render func(int) string, chat bool) {
 	// Text is what ends a run of tool calls: whatever comes after it belongs to
 	// a new group.
 	t.closeGroup()
@@ -112,12 +187,13 @@ func (t *transcriptState) appendBlock(block string, render func(int) string) {
 	if strings.TrimSpace(block) == "" {
 		return
 	}
-	added := strings.Split(block, "\n")
+	last, exists, prevSpaced := t.tailSpacing()
+	rows, _ := withGap(strings.Split(block, "\n"), nil, last, exists, prevSpaced, chat)
 	if t.offset > 0 {
-		t.offset += len(added)
+		t.offset += len(rows)
 	}
-	t.blocks = append(t.blocks, transcriptBlock{rows: added, render: render})
-	t.lines = append(t.lines, added...)
+	t.blocks = append(t.blocks, transcriptBlock{rows: rows, render: render, spaced: chat})
+	t.lines = append(t.lines, rows...)
 	t.trim()
 	t.clamp()
 }
@@ -152,7 +228,7 @@ func (t *transcriptState) SetActivity(heading, live string) {
 			return
 		}
 		t.openGroup = ui.NewToolGroup()
-		t.blocks = append(t.blocks, transcriptBlock{expand: t.openGroup})
+		t.blocks = append(t.blocks, transcriptBlock{expand: t.openGroup, spaced: true})
 		if t.offset > 0 {
 			t.offset++
 		}
@@ -182,7 +258,7 @@ func (t *transcriptState) GroupOpen() bool { return t.groupOpen() }
 func (t *transcriptState) appendGroupItem(item ui.GroupItem) {
 	if !t.groupOpen() {
 		t.openGroup = ui.NewToolGroup()
-		t.blocks = append(t.blocks, transcriptBlock{expand: t.openGroup})
+		t.blocks = append(t.blocks, transcriptBlock{expand: t.openGroup, spaced: true})
 	}
 	t.openGroup.Add(item)
 	t.refreshOpenGroup()
@@ -197,6 +273,8 @@ func (t *transcriptState) refreshOpenGroup() {
 	idx := len(t.blocks) - 1
 	old := len(t.blocks[idx].rows)
 	rows, controls := t.openGroup.Rows(t.renderWidth())
+	prevLast, prevExists, prevSpaced := t.gapForBlock(idx)
+	rows, controls = withGap(rows, controls, prevLast, prevExists, prevSpaced, true)
 	t.blocks[idx].rows, t.blocks[idx].controls = rows, controls
 	// Its rows are the trailing lines, because it is the last block.
 	t.lines = append(t.lines[:len(t.lines)-old], rows...)
@@ -251,10 +329,12 @@ func (t *transcriptState) appendExpandable(rows []string, controls []ui.BlockCon
 	if len(rows) == 0 {
 		return
 	}
+	last, exists, prevSpaced := t.tailSpacing()
+	rows, controls = withGap(rows, controls, last, exists, prevSpaced, true)
 	if t.offset > 0 {
 		t.offset += len(rows)
 	}
-	t.blocks = append(t.blocks, transcriptBlock{rows: rows, expand: e, controls: controls})
+	t.blocks = append(t.blocks, transcriptBlock{rows: rows, expand: e, controls: controls, spaced: true})
 	t.lines = append(t.lines, rows...)
 	t.trim()
 	t.clamp()
@@ -280,7 +360,10 @@ func (t *transcriptState) trim() {
 	t.blocks = append([]transcriptBlock(nil), t.blocks[i:]...)
 	if drop > 0 {
 		// A partially evicted block becomes static: never resurrect its head.
-		t.blocks[0] = transcriptBlock{rows: append([]string(nil), t.blocks[0].rows[drop:]...)}
+		t.blocks[0] = transcriptBlock{
+			rows:   append([]string(nil), t.blocks[0].rows[drop:]...),
+			spaced: t.blocks[0].spaced,
+		}
 	}
 	// The boundaries are block indices: evicting the head shifts every one of
 	// them, and a boundary that sat in an evicted block collapses onto the first
@@ -305,13 +388,16 @@ func (t *transcriptState) Resize(width int) {
 	oldRow, newStart := 0, 0
 	lines := make([]string, 0, len(t.lines))
 	blocks := append([]transcriptBlock(nil), t.blocks...)
+	prevLast, prevExists, prevSpaced := "", false, false
 	for i, block := range blocks {
 		rows := block.rows
 		switch {
 		case block.expand != nil:
 			rows, block.controls = block.expand.Rows(width)
+			rows, block.controls = withGap(rows, block.controls, prevLast, prevExists, prevSpaced, block.spaced)
 		case block.render != nil:
 			rows = strings.Split(strings.TrimRight(block.render(width), "\n"), "\n")
+			rows, _ = withGap(rows, nil, prevLast, prevExists, prevSpaced, block.spaced)
 		}
 		if start >= oldRow && start < oldRow+len(block.rows) {
 			newStart = len(lines) + min(start-oldRow, len(rows)-1)
@@ -320,6 +406,9 @@ func (t *transcriptState) Resize(width int) {
 		block.rows = rows
 		blocks[i] = block
 		lines = append(lines, rows...)
+		if len(rows) > 0 {
+			prevLast, prevExists, prevSpaced = rows[len(rows)-1], true, block.spaced
+		}
 	}
 	t.blocks, t.lines = blocks, lines
 	if t.offset > 0 {
@@ -389,6 +478,7 @@ func (t *transcriptState) View(h int) string {
 // reader is scrolled up its growth is compensated so the rows on screen stay
 // still.
 func (t *transcriptState) ViewWithTail(h int, tail []string) string {
+	tail = t.spaceTail(tail)
 	if t.offset > 0 {
 		t.offset = max(0, t.offset+len(tail)-len(t.tail))
 	}
@@ -420,6 +510,23 @@ func (t *transcriptState) ViewWithTail(h int, tail []string) string {
 		}
 	}
 	return strings.Join(rows, "\n")
+}
+
+// spaceTail puts the empty row the last completed block asks for in front of the
+// output still in progress: it is the next block, so it must not sit glued to a
+// fold or a prompt and then jump down when it completes.
+func (t *transcriptState) spaceTail(tail []string) []string {
+	if len(tail) == 0 {
+		return tail
+	}
+	last, exists, prevSpaced := t.tailSpacing()
+	return withGapRows(tail, last, exists, prevSpaced)
+}
+
+// withGapRows is withGap without controls, for rows that own none.
+func withGapRows(rows []string, prevLast string, prevExists, prevSpaced bool) []string {
+	spaced, _ := withGap(rows, nil, prevLast, prevExists, prevSpaced, false)
+	return spaced
 }
 
 func (t *transcriptState) maxOffset() int {
@@ -565,6 +672,8 @@ func (t *transcriptState) redrawBlock(idx int) int {
 	}
 	old := len(block.rows)
 	rows, controls := block.expand.Rows(t.width)
+	prevLast, prevExists, prevSpaced := t.gapForBlock(idx)
+	rows, controls = withGap(rows, controls, prevLast, prevExists, prevSpaced, block.spaced)
 	block.rows, block.controls = rows, controls
 
 	lines := make([]string, 0, len(t.lines)+len(rows)-old)

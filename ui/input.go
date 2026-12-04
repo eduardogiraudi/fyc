@@ -20,6 +20,20 @@ var inputPromptStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("#fc8403"))
 var inputTextStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("#fc8403"))
 var inputCursorStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("#fc8403")).Reverse(true)
 
+// CursorBlinkMsg flips the input bar's cursor between drawn and hidden. The bar
+// draws its own cursor (reverse video), so the terminal has none to blink on its
+// own: the program drives it, like a classic cursor.
+type CursorBlinkMsg struct{}
+
+// CursorBlinkInterval is one half of the blink cycle: half a second on, half a
+// second off.
+const CursorBlinkInterval = 500 * time.Millisecond
+
+// CursorBlinkCmd schedules the next blink.
+func CursorBlinkCmd() tea.Cmd {
+	return tea.Tick(CursorBlinkInterval, func(time.Time) tea.Msg { return CursorBlinkMsg{} })
+}
+
 // ── SuggestionProvider ────────────────────────────────────────────────────────
 
 // SuggestionProvider is called on every keystroke.
@@ -77,7 +91,11 @@ type inputModel struct {
 	suggDismissed string
 
 	submitted bool
-	value     string
+	// cursorHidden is the dark half of the blink (see CursorBlinkMsg): the
+	// cursor is drawn as reverse video, so hiding it means drawing the rune
+	// under it like the rest of the text.
+	cursorHidden bool
+	value        string
 
 	width  int
 	height int
@@ -528,6 +546,12 @@ func (m inputModel) UpdateHover(msg tea.MouseMsg) InputModel {
 	return m.hoverAt(msg.Y)
 }
 
+// Blink flips the cursor between drawn and hidden (see CursorBlinkMsg).
+func (m *inputModel) Blink() { m.cursorHidden = !m.cursorHidden }
+
+// ShowCursor puts the cursor back on, e.g. when the input regains a frame.
+func (m *inputModel) ShowCursor() { m.cursorHidden = false }
+
 // HoverActive reports whether a popup row is currently highlighted.
 func (m inputModel) HoverActive() bool { return m.hovered }
 
@@ -588,6 +612,9 @@ func (m inputModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case tea.KeyMsg:
+		// Typing wakes the cursor, exactly like a terminal's own: a key always
+		// finds it drawn.
+		m.cursorHidden = false
 		leak, filtered, drop := m.leak.filter(msg, time.Now())
 		m.leak = leak
 		if drop {
@@ -1012,7 +1039,7 @@ func (m inputModel) viewRows() (rows []string, gutters []int) {
 			}
 
 			// Draw cursor only on the correct visual row and if not submitted
-			isCursorRow := (r == m.row) && (wr == cursorVisualRow) && !m.submitted
+			isCursorRow := (r == m.row) && (wr == cursorVisualRow) && !m.submitted && !m.cursorHidden
 
 			if isCursorRow {
 				before := ""

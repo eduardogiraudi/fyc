@@ -49,6 +49,8 @@ type chatModel struct {
 	textBuf string
 
 	spinnerTickScheduled bool
+	// cursorBlinkScheduled keeps one blink ticker alive at a time.
+	cursorBlinkScheduled bool
 	statsProviderInfo    string
 	statsTokenText       string
 	statsHookText        string
@@ -160,6 +162,9 @@ func (m *chatModel) enableAltScreenBlocks(seed []ui.SeedBlock, header ...func(in
 			m.transcript.CloseTurn()
 		case block.Tool != nil:
 			m.transcript.AppendTool(block.Tool)
+		case block.Prompt:
+			text := block.Text
+			m.transcript.AppendMessage(func(width int) string { return ui.WrapBlock(text, width) }, m.width)
 		default:
 			text := block.Text
 			m.transcript.AppendRendered(func(width int) string { return ui.WrapBlock(text, width) }, m.width)
@@ -170,10 +175,11 @@ func (m *chatModel) enableAltScreenBlocks(seed []ui.SeedBlock, header ...func(in
 func (m chatModel) Init() tea.Cmd {
 	// Start the status-bar hook once the program is running: sending to a
 	// Program before Run panics, so main cannot do it before prog.Run().
-	return func() tea.Msg {
+	hook := func() tea.Msg {
 		startStatusHook(m.session)
 		return nil
 	}
+	return tea.Batch(hook, ui.CursorBlinkCmd())
 }
 
 func (m chatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -429,8 +435,11 @@ func (m chatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			trimmed == "/provider" || strings.HasPrefix(trimmed, "/provider ") ||
 			trimmed == "/model" || strings.HasPrefix(trimmed, "/model ")
 		m.input = m.input.ResetForNext()
-		cmds = append(cmds, m.printCmd(ui.RenderSubmittedPrompt(input)))
-		cmds = append(cmds, m.printCmd(ui.SeparatorStyle.Render(strings.Repeat("─", max(20, m.width-1)))))
+		// The prompt and its rule are one block: the transcript separates blocks
+		// with an empty row, so two blocks would put the rule on its own
+		// paragraph instead of under the prompt.
+		cmds = append(cmds, m.printMessageCmd(ui.RenderSubmittedPrompt(input)+"\n"+
+			ui.SeparatorStyle.Render(strings.Repeat("─", max(20, m.width-1)))))
 		cmds = append(cmds, func() tea.Msg {
 			session := m.session
 			session.ProcessInput(input)
@@ -558,6 +567,12 @@ func (m chatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.activeSpinnerLabel = ""
 		m.syncActivity()
 
+	case ui.CursorBlinkMsg:
+		// The input bar draws its own cursor, so the program blinks it.
+		m.cursorBlinkScheduled = false
+		m.input.Blink()
+		cmds = append(cmds, m.scheduleCursorBlink())
+
 	case ui.SpinnerTickMsg:
 		m.spinnerTickScheduled = false
 		m.syncActivity()
@@ -664,7 +679,11 @@ func (m chatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmds = append(cmds, m.flushTextCmd())
 		cmds = append(cmds, m.finishReasoningCmd())
 		if strings.TrimSpace(msg.Text) != "" {
-			cmds = append(cmds, m.printCmd(msg.Text))
+			if msg.Prompt {
+				cmds = append(cmds, m.printMessageCmd(msg.Text))
+			} else {
+				cmds = append(cmds, m.printCmd(msg.Text))
+			}
 		}
 	case ui.StreamResumeMsg:
 		// A nested program (permission prompt, questionary, ...) released the
@@ -1326,6 +1345,17 @@ func (m *chatModel) printCmd(s string) tea.Cmd {
 	return tea.Println(ui.ClampBlock(s, m.width))
 }
 
+// printMessageCmd is printCmd for a chat message (the echo of a submitted
+// prompt): the transcript keeps one empty row between it and the conversation
+// above and below it, the inline REPL prints it as usual.
+func (m *chatModel) printMessageCmd(s string) tea.Cmd {
+	if m.transcript != nil {
+		m.transcript.AppendMessage(func(width int) string { return ui.WrapBlock(s, width) }, m.width)
+		return nil
+	}
+	return tea.Println(ui.ClampBlock(s, m.width))
+}
+
 // handleScrollKey consumes the transcript navigation keys and reports whether
 // the key belonged to them, so the input never sees it. In the inline REPL the
 // terminal does the scrolling, so every key goes to the input.
@@ -1444,6 +1474,14 @@ func (m *chatModel) clearTransient() {
 	m.diffAdd = 0
 	m.diffDel = 0
 	m.diffLabel = ""
+}
+
+func (m *chatModel) scheduleCursorBlink() tea.Cmd {
+	if m.cursorBlinkScheduled {
+		return nil
+	}
+	m.cursorBlinkScheduled = true
+	return ui.CursorBlinkCmd()
 }
 
 func (m *chatModel) scheduleSpinnerTick() tea.Cmd {

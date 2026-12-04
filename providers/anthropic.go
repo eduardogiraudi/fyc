@@ -250,7 +250,7 @@ type anthropicRequest struct {
 	ToolChoice  map[string]string       `json:"tool_choice,omitempty"`
 	Stream      bool                    `json:"stream"`
 	MaxTokens   int                     `json:"max_tokens"`
-	Temperature float64                 `json:"temperature,omitempty"`
+	Temperature *float64                `json:"temperature,omitempty"`
 	// CacheControl asks for automatic prompt caching. Rebuilt per request
 	// (see setAnthropicCache) and nil while the level is degraded.
 	CacheControl *anthropicCacheControl `json:"cache_control,omitempty"`
@@ -323,7 +323,7 @@ func (p *AnthropicProvider) StreamChat(ctx context.Context, messages []types.Mes
 		Messages:    anthropicMessages,
 		Stream:      true,
 		MaxTokens:   p.MaxTokens,
-		Temperature: p.Temperature,
+		Temperature: optionalTemperature(p.Temperature),
 	}
 	if len(tools) > 0 {
 		reqBody.Tools = convertToolsToAnthropic(tools)

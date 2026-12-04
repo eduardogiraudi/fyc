@@ -136,8 +136,8 @@ type OpenAIRequest struct {
 	StreamOptions *StreamOptions  `json:"stream_options,omitempty"`
 	Tools         []OpenAITool    `json:"tools,omitempty"`
 	//MaxTokens       int             `json:"max_tokens,omitempty"`
-	Temperature float64 `json:"temperature,omitempty"`
-	CachePrompt *bool   `json:"cache_prompt,omitempty"` // llama.cpp: reuse KV cache across requests
+	Temperature *float64 `json:"temperature,omitempty"`
+	CachePrompt *bool    `json:"cache_prompt,omitempty"` // llama.cpp: reuse KV cache across requests
 }
 
 type OpenAIResponse struct {
@@ -172,7 +172,7 @@ func (p *OpenAICompatibleProvider) StreamChat(ctx context.Context, messages []ty
 		Model:       p.Model,
 		Messages:    openaiMessages,
 		Stream:      true,
-		Temperature: p.Temperature,
+		Temperature: optionalTemperature(p.Temperature),
 		//MaxTokens:   8192,
 	}
 

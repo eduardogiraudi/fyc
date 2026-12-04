@@ -13,6 +13,9 @@ import (
 // with the UI. Codex never sends the configured temperature.
 func currentTemperatureOmitted() bool {
 	cfg := config.Get()
+	if !cfg.TemperatureSent() {
+		return true
+	}
 	if cfg.Provider == config.ProviderCodex {
 		return true
 	}
@@ -43,9 +46,12 @@ func currentTemperatureOmitted() bool {
 	return slices.Contains(plan.Omit, path)
 }
 
+// currentTemperatureLabel returns the label of the temperature the current
+// request carries, or an empty string when it carries none: the status line
+// then leaves the segment out instead of showing an inactive setting.
 func currentTemperatureLabel() string {
 	if currentTemperatureOmitted() {
-		return "Omitted"
+		return ""
 	}
 	return fmt.Sprintf("%.2f", config.Get().Temperature)
 }

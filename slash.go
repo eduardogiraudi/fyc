@@ -328,17 +328,27 @@ func handleSlashCommand(input string, s *ChatSession) (bool, string) {
 	// Handle /temp command
 	if input == "/temp" || strings.HasPrefix(input, "/temp ") {
 		arg := strings.TrimSpace(strings.TrimPrefix(input, "/temp"))
+		current := fmt.Sprintf("%.2f", config.Get().Temperature)
+		if !config.Get().TemperatureSent() {
+			current = "omitted (provider default)"
+		}
 		if arg == "" {
-			cfg := config.Get()
-			sink.WriteText(fmt.Sprintf(ui.InfoStyle.Render("Current temperature: %.2f"), cfg.Temperature))
+			sink.WriteText(fmt.Sprintf(ui.InfoStyle.Render("Current temperature: %s"), current))
 			sink.WriteNewline()
-			sink.WriteText(ui.InfoStyle.Render("Range: 0.0 - 2.0 (lower = more focused, higher = more creative)"))
+			sink.WriteText(ui.InfoStyle.Render("Range: 0.0 - 2.0 (lower = more focused, higher = more creative), or /temp omit to let the provider decide"))
 			sink.WriteNewline()
+		} else if strings.EqualFold(arg, "omit") || strings.EqualFold(arg, "omitted") ||
+			strings.EqualFold(arg, "off") || strings.EqualFold(arg, "default") {
+			config.SetTemperature(config.TemperatureOmitted)
+			config.Save()
+			sink.WriteText(ui.OkStyle.Render("Temperature omitted; the provider's own default will be used"))
+			sink.WriteNewline()
+			sink.WriteStats(currentProviderLine(), "")
 		} else {
 			var temp float64
 			_, err := fmt.Sscanf(arg, "%f", &temp)
 			if err != nil {
-				sink.WriteText(ui.InfoStyle.Render(fmt.Sprintf("Current temperature: %.1f. Use /temp number (e.g., /temp 0.8) to change it.", config.Get().Temperature)))
+				sink.WriteText(ui.InfoStyle.Render(fmt.Sprintf("Current temperature: %s. Use /temp number (e.g., /temp 0.8) or /temp omit to send none.", current)))
 				sink.WriteNewline()
 			} else if temp < 0.0 || temp > 2.0 {
 				sink.WriteText(ui.InfoStyle.Render("Temperature must be between 0.0 and 2.0"))

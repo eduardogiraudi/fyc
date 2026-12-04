@@ -16,6 +16,9 @@ import (
 type SeedBlock struct {
 	Text string
 	Tool *ToolOutput
+	// Prompt marks the echo of a submitted prompt: the transcript spaces a chat
+	// message away from the conversation around it.
+	Prompt bool
 	// Turn marks a turn boundary: the block itself prints nothing, it only tells
 	// the seeded transcript where a turn ended (see TurnSink).
 	Turn bool
@@ -43,6 +46,13 @@ func SetPreProgramBlockSink(fn func(SeedBlock)) {
 // otherwise.
 func PrintRenderedBlock(text string) {
 	printPreProgramBlock(SeedBlock{Text: text}, false)
+}
+
+// PrintRenderedPromptBlock writes the echo of a submitted prompt when no program
+// is attached: the alt-screen transcript seeds it as a chat message, stdout just
+// prints it.
+func PrintRenderedPromptBlock(text string) {
+	printPreProgramBlock(SeedBlock{Text: text, Prompt: true}, false)
 }
 
 // PrintReplayBlock keeps the full source in the seed but clamps plain stdout.
@@ -289,6 +299,19 @@ func (s *TerminalOutputSink) PrintBlock(text string) {
 		return
 	}
 	PrintRenderedBlock(text)
+}
+
+// PrintPromptBlock prints the echo of a replayed prompt (see StreamPrintMsg):
+// the alt-screen transcript keeps it spaced like the live one, and before the
+// program exists the block waits in the seed.
+func (s *TerminalOutputSink) PrintPromptBlock(text string) {
+	if text == "" {
+		return
+	}
+	if s.send(StreamPrintMsg{Text: text, Prompt: true}) {
+		return
+	}
+	PrintRenderedPromptBlock(text)
 }
 
 // CloseTurn implements TurnSink: the boundary of the finished turn stays in the

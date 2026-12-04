@@ -302,6 +302,30 @@ var configMigrations = store.Migrations{
 		doc["schema"] = json.RawMessage(strconv.Itoa(17))
 		return json.Marshal(doc)
 	},
+	17: func(data []byte) ([]byte, error) {
+		var doc map[string]json.RawMessage
+		if err := json.Unmarshal(data, &doc); err != nil {
+			return nil, err
+		}
+		if doc == nil {
+			doc = map[string]json.RawMessage{}
+		}
+		// v18 stops sending a temperature by default: an absent field lets the
+		// provider pick its own value. The old built-in default (0.1) was
+		// written on every save whether the user chose it or not, so it becomes
+		// the omitted sentinel; any other stored value is a real preference
+		// (including an explicit 0) and is kept.
+		temperature := json.RawMessage(strconv.Itoa(TemperatureOmitted))
+		if raw, ok := doc["temperature"]; ok {
+			var t float64
+			if err := json.Unmarshal(raw, &t); err == nil && t != 0.1 {
+				temperature = raw
+			}
+		}
+		doc["temperature"] = temperature
+		doc["schema"] = json.RawMessage(strconv.Itoa(18))
+		return json.Marshal(doc)
+	},
 }
 
 // Load reads config.json into the in-memory configuration, ignoring errors.

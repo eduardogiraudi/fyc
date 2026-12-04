@@ -6,11 +6,29 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/charmbracelet/x/ansi"
+
 	"fyc/config"
 	"fyc/models"
 	"fyc/store"
 	"fyc/ui"
 )
+
+// tempSegment returns the rendered temperature segment of a status line, or ""
+// when the line carries none. Styles are stripped first: the label sits inside
+// its own style, so the styled line has no contiguous "[Temp: 0.70]".
+func tempSegment(line string) string {
+	plain := ansi.Strip(line)
+	idx := strings.Index(plain, "[Temp:")
+	if idx < 0 {
+		return ""
+	}
+	end := strings.Index(plain[idx:], "]")
+	if end < 0 {
+		return ""
+	}
+	return plain[idx : idx+end+1]
+}
 
 func temperatureConfigLoader(t *testing.T) func(config.Config) {
 	t.Helper()
@@ -79,7 +97,7 @@ func TestCurrentTemperatureLabel(t *testing.T) {
 					load(temperatureConfig(pt, model, mode))
 					want := "0.70"
 					if model == "no-temp" || (pt == config.ProviderAnthropic && mode != "default" && mode != "off") {
-						want = "Omitted"
+						want = "" // omitted: the status line leaves the segment out
 					}
 					if got := currentTemperatureLabel(); got != want {
 						t.Fatalf("temperature label = %q, want %q", got, want)
@@ -93,14 +111,14 @@ func TestCurrentTemperatureLabel(t *testing.T) {
 	}
 	for _, mode := range []string{"default", "off", "effort"} {
 		load(temperatureConfig(config.ProviderCodex, "with-temp", mode))
-		if got := currentTemperatureLabel(); got != "Omitted" {
-			t.Fatalf("Codex label = %q", got)
+		if got := currentTemperatureLabel(); got != "" {
+			t.Fatalf("Codex label = %q, want none", got)
 		}
 	}
 	for _, mode := range []string{"default", "off"} {
 		load(temperatureConfig(config.ProviderAnthropic, "claude-opus-4-7", mode))
-		if got := currentTemperatureLabel(); got != "Omitted" {
-			t.Fatalf("adaptive-only Anthropic label = %q", got)
+		if got := currentTemperatureLabel(); got != "" {
+			t.Fatalf("adaptive-only Anthropic label = %q, want none", got)
 		}
 	}
 }
@@ -118,7 +136,7 @@ func TestTemperatureUsesProviderOverride(t *testing.T) {
 	config.SetReasoningForProvider("test", config.ReasoningProviderConfig{
 		Profile: &config.ReasoningProfileConfig{ForbidsTemperature: true},
 	})
-	if got := currentTemperatureLabel(); got != "Omitted" {
+	if got := currentTemperatureLabel(); got != "" {
 		t.Fatalf("forced restriction was ignored: %q", got)
 	}
 	load(temperatureConfig(config.ProviderAnthropic, "claude-sonnet-4-6", "effort"))
@@ -152,11 +170,7 @@ func TestSlashTemperatureSavesPreferenceAndWarns(t *testing.T) {
 			if warned := strings.Contains(sink.text(), warning); warned != (model == "no-temp") {
 				t.Fatalf("unexpected warning: %s", sink.text())
 			}
-			want := "0.80"
-			if model == "no-temp" {
-				want = "Omitted"
-			}
-			if !strings.Contains(sink.providerInfo, want) {
+			if advertised := tempSegment(sink.providerInfo) == "[Temp: 0.80]"; advertised != (model == "with-temp") {
 				t.Fatalf("status bar not refreshed: %q", sink.providerInfo)
 			}
 			var saved config.Config
@@ -195,35 +209,35 @@ func TestTemperatureStatusRefreshAfterModelAndReasoningChanges(t *testing.T) {
 	load := temperatureConfigLoader(t)
 	load(temperatureConfig(config.ProviderOpenAICompatible, "no-temp", "default"))
 	m := newChatModel(&ChatSession{}, nil, nil, nil)
-	if !strings.Contains(m.statsProviderInfo, "Omitted") {
-		t.Fatalf("initial status = %q", m.statsProviderInfo)
+	if tempSegment(m.statsProviderInfo) != "" {
+		t.Fatalf("initial status advertises an omitted temperature: %q", m.statsProviderInfo)
 	}
 	load(temperatureConfig(config.ProviderOpenAICompatible, "with-temp", "default"))
 	updated, _ := m.Update(generationDoneMsg{})
 	m = updated.(chatModel)
-	if strings.Contains(m.statsProviderInfo, "Omitted") || !strings.Contains(m.statsProviderInfo, "0.70") {
+	if tempSegment(m.statsProviderInfo) != "[Temp: 0.70]" {
 		t.Fatalf("model switch left stale status: %q", m.statsProviderInfo)
 	}
 	load(temperatureConfig(config.ProviderAnthropic, "claude-sonnet-4-6", "effort"))
 	updated, _ = m.Update(generationDoneMsg{})
 	m = updated.(chatModel)
-	if !strings.Contains(m.statsProviderInfo, "Omitted") {
+	if tempSegment(m.statsProviderInfo) != "" {
 		t.Fatalf("thinking change left stale status: %q", m.statsProviderInfo)
 	}
 	config.SetReasoning(config.ReasoningConfig{Mode: "off"})
 	updated, _ = m.Update(generationDoneMsg{})
 	m = updated.(chatModel)
-	if strings.Contains(m.statsProviderInfo, "Omitted") {
+	if tempSegment(m.statsProviderInfo) != "[Temp: 0.70]" {
 		t.Fatalf("thinking off left stale status: %q", m.statsProviderInfo)
 	}
 	sink := &temperatureSink{recordSink: &recordSink{}}
 	toggleAutoMode(sink)
-	if !strings.Contains(sink.providerInfo, "0.70") {
+	if tempSegment(sink.providerInfo) != "[Temp: 0.70]" {
 		t.Fatalf("auto toggle lost temperature: %q", sink.providerInfo)
 	}
 	config.SetReasoning(config.ReasoningConfig{Mode: "effort", Effort: "high"})
 	toggleAutoMode(sink)
-	if !strings.Contains(sink.providerInfo, "Omitted") {
+	if tempSegment(sink.providerInfo) != "" {
 		t.Fatalf("auto toggle lost omission: %q", sink.providerInfo)
 	}
 }
@@ -233,7 +247,7 @@ func TestTemperatureProviderRenderer(t *testing.T) {
 	load := temperatureConfigLoader(t)
 	load(temperatureConfig(config.ProviderOpenAICompatible, "no-temp", "default"))
 	line := ui.RenderProviderInfo("test", currentTemperatureLabel(), "manual")
-	if !strings.Contains(line, "Omitted") || strings.Contains(line, "0.70") {
+	if tempSegment(line) != "" || strings.Contains(line, "0.70") {
 		t.Fatalf("renderer displayed an inactive preference: %q", line)
 	}
 }
@@ -243,12 +257,57 @@ func TestTemperatureUsesActualRequestModel(t *testing.T) {
 	cfg := temperatureConfig(config.ProviderOpenAICompatible, "with-temp", "default")
 	cfg.OpenAICompatibleProviders[0].Model = "no-temp"
 	load(cfg)
-	if currentTemperatureLabel() != "Omitted" {
+	if currentTemperatureLabel() != "" {
 		t.Fatal("active provider's request model must win over the global model")
 	}
 	// A catalog omission still wins over an extra-body temperature.
 	config.SetReasoning(config.ReasoningConfig{ExtraBody: map[string]any{"temperature": 1.2}})
-	if currentTemperatureLabel() != "Omitted" {
+	if currentTemperatureLabel() != "" {
 		t.Fatal("extra body bypassed the request's omission policy")
+	}
+}
+
+// The built-in default sends no temperature at all: the provider decides.
+func TestTemperatureOmittedByDefault(t *testing.T) {
+	load := temperatureConfigLoader(t)
+	cfg := temperatureConfig(config.ProviderOpenAICompatible, "with-temp", "default")
+	cfg.Temperature = config.TemperatureOmitted
+	load(cfg)
+	if got := currentTemperatureLabel(); got != "" {
+		t.Fatalf("label = %q, want none", got)
+	}
+	if config.Get().Temperature != config.TemperatureOmitted {
+		t.Fatalf("rendering changed the sentinel: %v", config.Get().Temperature)
+	}
+}
+
+func TestSlashTemperatureOmit(t *testing.T) {
+	load := temperatureConfigLoader(t)
+	load(temperatureConfig(config.ProviderOpenAICompatible, "with-temp", "default"))
+	sink := &temperatureSink{recordSink: &recordSink{}}
+	if handled, _ := handleSlashCommand("/temp omit", &ChatSession{Sink: sink}); !handled {
+		t.Fatal("command not handled")
+	}
+	if config.Get().Temperature != config.TemperatureOmitted || config.Get().TemperatureSent() {
+		t.Fatalf("temperature = %v, want the omitted sentinel", config.Get().Temperature)
+	}
+	if tempSegment(sink.providerInfo) != "" {
+		t.Fatalf("status bar still advertises a temperature: %q", sink.providerInfo)
+	}
+	query := &recordSink{}
+	handleSlashCommand("/temp", &ChatSession{Sink: query})
+	if !strings.Contains(query.text(), "omitted (provider default)") {
+		t.Fatalf("query did not report the omission: %s", query.text())
+	}
+	// A number turns the setting back on.
+	handleSlashCommand("/temp 0.8", &ChatSession{Sink: &recordSink{}})
+	if !config.Get().TemperatureSent() || config.Get().Temperature != 0.8 {
+		t.Fatalf("temperature = %v, want 0.8", config.Get().Temperature)
+	}
+	if err := config.LoadE(); err != nil {
+		t.Fatal(err)
+	}
+	if config.Get().Temperature != 0.8 {
+		t.Fatal("temperature preference did not survive reload")
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+	xansi "github.com/charmbracelet/x/ansi"
 )
 
 // On Windows bubbletea delivers a pasted newline as a discrete KeyEnter
@@ -288,5 +289,43 @@ func TestSuggestionWindowTabUsesHiddenMatches(t *testing.T) {
 	m, _ = m.UpdateComponent(tea.KeyMsg{Type: tea.KeyTab})
 	if got := m.firstLine(); got != "/a" {
 		t.Fatalf("Tab prefix = %q, want /a (including hidden matches)", got)
+	}
+}
+
+// The input bar draws its own cursor, so the program blinks it: hiding it must
+// keep the typed text intact and a key has to find it drawn again, like a
+// terminal's own cursor.
+func TestInputCursorBlink(t *testing.T) {
+	m := newInputModel(nil, nil)
+	m.width = 40
+	for _, r := range "ciao" {
+		next, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{r}})
+		m = next.(inputModel)
+	}
+	if m.cursorHidden {
+		t.Fatal("the cursor must be drawn on a fresh frame")
+	}
+	on := m.View()
+	m.Blink()
+	if !m.cursorHidden {
+		t.Fatal("Blink did not hide the cursor")
+	}
+	if off := m.View(); !strings.Contains(off, "ciao") || strings.TrimSpace(off) == "" {
+		t.Fatalf("hiding the cursor lost the typed text: %q", off)
+	}
+	// Typing wakes it, like a terminal's own.
+	next, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("a")})
+	m = next.(inputModel)
+	if m.cursorHidden {
+		t.Fatal("a key did not wake the cursor")
+	}
+	if !strings.Contains(m.View(), "ciao") || xansi.StringWidth(stripANSI(m.View())) != xansi.StringWidth(stripANSI(on))+1 {
+		t.Fatalf("the woken cursor lost a cell: %q", m.View())
+	}
+	// Two halves make a full cycle.
+	m.Blink()
+	m.Blink()
+	if m.cursorHidden {
+		t.Fatal("a full blink cycle did not bring the cursor back")
 	}
 }

@@ -153,7 +153,9 @@ type Config struct {
 	AllowComputerUse bool    `json:"allow_computer_use"`
 	NoAsk            bool    `json:"-"`
 	Delay            float64 `json:"delay"`
-	// Temperature settings
+	// Temperature is the sampling temperature sent with every request.
+	// TemperatureOmitted (the built-in default) sends no temperature at all, so
+	// the provider applies its own; zero is a real temperature and is sent.
 	Temperature float64 `json:"temperature"`
 	// Active provider name (disambiguates when multiple providers share the same model)
 	ActiveProviderName string `json:"active_provider_name,omitempty"`
@@ -245,10 +247,18 @@ type Config struct {
 	rawSecrets map[string]string
 }
 
+// TemperatureOmitted is the Config.Temperature sentinel meaning "send no
+// temperature": the provider's own default applies. Zero is a valid temperature,
+// so "unset" needs a value outside the accepted range.
+const TemperatureOmitted = -1
+
+// TemperatureSent reports whether requests must carry a temperature.
+func (c Config) TemperatureSent() bool { return c.Temperature >= 0 }
+
 // CurrentSchemaVersion is the configuration file format understood by this
 // build. Bump it and add a migration in persistence.go when the on-disk shape
 // changes.
-const CurrentSchemaVersion = 17
+const CurrentSchemaVersion = 18
 
 // SchemaVersion implements store.SchemaVersioner so the store package knows
 // which migration target to reach when loading config.json.
@@ -257,7 +267,7 @@ func (Config) SchemaVersion() int { return CurrentSchemaVersion }
 // UnmarshalJSON supplies defaults for optional settings even in current-schema files.
 func (c *Config) UnmarshalJSON(data []byte) error {
 	type plain Config
-	decoded := plain{CompactBanner: true, MaxMedia: DefaultMaxMedia, AltScreen: true}
+	decoded := plain{CompactBanner: true, MaxMedia: DefaultMaxMedia, AltScreen: true, Temperature: TemperatureOmitted}
 	if err := json.Unmarshal(data, &decoded); err != nil {
 		return err
 	}

@@ -132,11 +132,13 @@ func (p *GeminiProvider) StreamChat(ctx context.Context, messages []types.Messag
 	contents := convertMessagesToGeminiNative(messages, geminiModelSupportsImages(p.Model))
 	geminiTools := convertToolsToGeminiNative(tools)
 
+	generationConfig := map[string]interface{}{}
+	if temperature := optionalTemperature(p.Temperature); temperature != nil {
+		generationConfig["temperature"] = *temperature
+	}
 	reqBody := GeminiRequest{
-		Contents: contents,
-		GenerationConfig: map[string]interface{}{
-			"temperature": p.Temperature,
-		},
+		Contents:         contents,
+		GenerationConfig: generationConfig,
 	}
 
 	// Thinking: the Gemini profile always requests thought output

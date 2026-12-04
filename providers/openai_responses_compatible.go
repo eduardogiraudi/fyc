@@ -81,7 +81,7 @@ func (p *OpenAIResponsesCompatibleProvider) StreamChat(ctx context.Context, mess
 	if !p.reasoningSet {
 		intent = legacyReasoningIntent(p.ThinkingEnabled, p.ReasoningEffort)
 	}
-	if p.Temperature > 0 {
+	if p.Temperature >= 0 {
 		reqBody["temperature"] = p.Temperature
 	}
 	addResponsesReasoning(reqBody, intent, p.ReasoningOverride, p.Model, p.BaseURL)

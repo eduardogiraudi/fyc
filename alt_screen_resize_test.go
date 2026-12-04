@@ -58,7 +58,14 @@ func TestAltScreenLongPromptIsCompleteAndReflows(t *testing.T) {
 				m = next.(chatModel)
 				promptRows := m.transcript.blocks[0].rows
 				got := ansi.Strip(strings.Join(promptRows, ""))
-				if got != "❯ "+input {
+				// The live prompt carries its rule under it (one block, so the
+				// transcript cannot separate them); the replayed one does not.
+				want := "❯ " + input
+				if !replay {
+					if !strings.HasPrefix(got, want) || strings.Trim(got[len(want):], "─") != "" {
+						t.Fatalf("width %d: prompt lost content: %q", width, got)
+					}
+				} else if got != want {
 					t.Fatalf("width %d: prompt lost content: %q", width, got)
 				}
 				for _, row := range promptRows {

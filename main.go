@@ -168,7 +168,11 @@ func main() {
 	if notice := toolImageNotice(session); notice != "" {
 		info = append(info, ui.TipStyle.Render(notice))
 	}
-	info = append(info, fmt.Sprintf("%s %s %s %s", ui.KeyStyle.Render("reasoning:"), ui.ValueStyle.Render(cfg.Reasoning.Label()), ui.KeyStyle.Render("• temperature:"), ui.ValueStyle.Render(currentTemperatureLabel())))
+	reasoning := fmt.Sprintf("%s %s", ui.KeyStyle.Render("reasoning:"), ui.ValueStyle.Render(cfg.Reasoning.Label()))
+	if temperature := currentTemperatureLabel(); temperature != "" {
+		reasoning += fmt.Sprintf(" %s %s", ui.KeyStyle.Render("• temperature:"), ui.ValueStyle.Render(temperature))
+	}
+	info = append(info, reasoning)
 	if cfg.CompactionEnabled {
 		label := fmt.Sprintf("on @%d tokens", config.EffectiveCompactionThreshold())
 		label += " • compactor: " + cfg.CompactorLabel()

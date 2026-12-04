@@ -320,6 +320,10 @@ func deleteSessionsInteractive(s *ChatSession, ops sessionUIOps) {
 // boundaries that no longer exist.
 type blockPrinter interface{ PrintBlock(text string) }
 
+// promptBlockPrinter is implemented by the sinks that keep a replayed prompt
+// spaced like the live one (the alt-screen transcript does).
+type promptBlockPrinter interface{ PrintPromptBlock(text string) }
+
 // writeSessionBlock prints one replayed history block. Without a block-capable
 // sink (plain stdout before the TUI starts, the AG-UI sink) the block is
 // printed directly, clamped so a line can never soft-wrap the terminal.
@@ -340,6 +344,19 @@ func writeSessionBlock(s *ChatSession, block string) {
 // printed it — tool calls with their result, truncated to the same rows and
 // with the same "… N more lines hidden" marker — so a resumed chat reads like
 // the one that was live.
+// writeSessionPromptBlock prints the echo of a replayed prompt: through the
+// block sink, but marked as a chat message so the transcript can set it apart.
+func writeSessionPromptBlock(s *ChatSession, block string) {
+	if strings.TrimSpace(block) == "" {
+		return
+	}
+	if pp, ok := s.Sink.(promptBlockPrinter); ok {
+		pp.PrintPromptBlock(block)
+		return
+	}
+	writeSessionBlock(s, block)
+}
+
 func replaySessionHistory(s *ChatSession) {
 	if s == nil || len(s.ChatHistory) == 0 {
 		return
@@ -402,7 +419,7 @@ func replaySessionHistory(s *ChatSession) {
 				if turnStarts[i] {
 					closeTurn(s)
 				}
-				writeSessionBlock(s, ui.RenderSubmittedPrompt(prompt))
+				writeSessionPromptBlock(s, ui.RenderSubmittedPrompt(prompt))
 			}
 		case "assistant":
 			flushPending()
