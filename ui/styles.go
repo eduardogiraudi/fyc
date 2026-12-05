@@ -63,6 +63,11 @@ var (
 		BorderForeground(lipgloss.Color("220")).
 		Foreground(lipgloss.Color("220")).
 		Padding(0, 1)
+
+	// The scrollbar of the alt-screen transcript: the thumb is the part the
+	// reader drags, so it takes the accent, while the track stays chrome.
+	ScrollBarThumbStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("#fc8403"))
+	ScrollBarTrackStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("239"))
 )
 
 func Banner(compact bool) string {

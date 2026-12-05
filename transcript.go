@@ -1,6 +1,7 @@
 package main
 
 import (
+	"math"
 	"strings"
 
 	"fyc/ui"
@@ -465,6 +466,65 @@ func (t *transcriptState) PageSize() int {
 		return 1
 	}
 	return t.height - 2
+}
+
+// ScrollBar reports the thumb of the scrollbar for the region of the last render:
+// the first row it covers, how many rows it spans, and whether the transcript
+// overflows that region at all. A conversation that fits the screen gets no bar,
+// because a full-length thumb says nothing.
+func (t *transcriptState) ScrollBar() (start, size int, ok bool) {
+	track := t.height
+	total := len(t.lines) + len(t.tail)
+	if track <= 0 || total <= track {
+		return 0, 0, false
+	}
+	size = min(track, max(1, int(math.Round(float64(track)*float64(track)/float64(total)))))
+	slack := track - size
+	if slack <= 0 {
+		// Everything is on screen at once, from any scroll position.
+		return 0, size, true
+	}
+	progress := 1.0
+	if maxOffset := total - track; maxOffset > 0 {
+		progress = float64(maxOffset-max(0, t.offset)) / float64(maxOffset)
+	}
+	start = int(math.Round(progress * float64(slack)))
+	return min(slack, max(0, start)), size, true
+}
+
+// ThumbGrab reports how many rows into the scrollbar thumb screen row y falls.
+// A drag that starts on the thumb keeps that grab, so the bar does not jump
+// under the pointer the way it would if every press re-centred it.
+func (t *transcriptState) ThumbGrab(y int) (grab int, onThumb bool) {
+	start, size, ok := t.ScrollBar()
+	if !ok || y < start || y >= start+size {
+		return 0, false
+	}
+	return y - start, true
+}
+
+// ScrollToRow moves the window to where the scrollbar is dragged: row y becomes
+// row grab of the thumb, or its centre when grab is -1 (a press on the track).
+func (t *transcriptState) ScrollToRow(y, grab int) {
+	_, size, ok := t.ScrollBar()
+	if !ok {
+		return
+	}
+	track := t.height - size
+	if track <= 0 {
+		return
+	}
+	top := y - size/2
+	if grab >= 0 {
+		top = y - grab
+	}
+	top = min(track, max(0, top))
+	maxOffset := t.maxOffset()
+	if maxOffset <= 0 {
+		return
+	}
+	t.offset = int(math.Round((1 - float64(top)/float64(track)) * float64(maxOffset)))
+	t.clamp()
 }
 
 // View returns the rows to draw in a region h rows tall. It also records h, so

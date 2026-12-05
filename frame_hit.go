@@ -34,6 +34,11 @@ type frameHit struct {
 	// not on a button) starts a selection of the typed text.
 	inputRows int
 	inputOK   bool
+	// barRow/barRows are the frame rows the transcript scrollbar covers and
+	// barCol its column: a press there drags the thumb, never selects text.
+	barRow, barRows int
+	barCol          int
+	barOK           bool
 }
 
 // target reports what sits at a screen cell of the last frame.
@@ -56,17 +61,48 @@ func (m chatModel) hitAt(x, y int) hoverTarget {
 	return m.hit.target(x, y)
 }
 
+// scrollBarRow maps a screen cell to the row of the transcript the scrollbar
+// covers there, or -1 when the pointer is not on the bar.
+func (m chatModel) scrollBarRow(x, y int) int {
+	if m.hit == nil || !m.hit.barOK || x != m.hit.barCol {
+		return -1
+	}
+	if y < m.hit.barRow || y >= m.hit.barRow+m.hit.barRows {
+		return -1
+	}
+	return y - m.hit.barRow
+}
+
+// scrollBarTarget is the row a drag of the scrollbar points at. It ignores the
+// column on purpose: a drag that wanders off the one-cell bar keeps scrolling,
+// and one that runs past its ends stops at the first or the last row.
+func (m chatModel) scrollBarTarget(y int) int {
+	row := y - m.hit.barRow
+	if row < 0 {
+		return 0
+	}
+	if row >= m.hit.barRows {
+		return max(0, m.hit.barRows-1)
+	}
+	return row
+}
+
 // recordHit stores where the clickable parts of the frame landed: frame is the
 // rows altScreenView is about to return, hintRow the row of the "rows below"
 // hint and statusRow the row of the provider/mode line (-1 for either when the
 // part is not on screen). inputRow is the first row of the input bar and
 // inputRows how many rows it drew; inputRow can be negative when clipping hides
-// its head.
-func (m chatModel) recordHit(frame []string, hintRow, statusRow, inputRow, inputRows int) {
+// its head. barRow/barRows are the first frame row of the scrollbar and how many
+// rows it covers (barRows 0 when it is not drawn).
+func (m chatModel) recordHit(frame []string, hintRow, statusRow, inputRow, inputRows, barRow, barRows int) {
 	if m.hit == nil {
 		return
 	}
-	*m.hit = frameHit{inputRow: inputRow, inputRows: inputRows, inputOK: m.modal == nil}
+	*m.hit = frameHit{
+		inputRow: inputRow, inputRows: inputRows, inputOK: m.modal == nil,
+		barRow: barRow, barRows: barRows, barCol: m.width - 1,
+		barOK: barRows > 0 && m.width > 1,
+	}
 	if hintRow >= 0 && hintRow < len(frame) {
 		m.hit.scrollRow = hintRow
 		m.hit.scrollWidth = ansi.StringWidth(frame[hintRow])

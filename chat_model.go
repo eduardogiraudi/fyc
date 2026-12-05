@@ -111,6 +111,12 @@ type chatModel struct {
 	// hover is the clickable part under the pointer: it is what highlights the
 	// button and tells the user the part can be clicked.
 	hover hoverTarget
+
+	// scrollDrag is a drag of the transcript scrollbar in progress, and
+	// scrollGrab how many rows into the thumb it started (-1 when the press
+	// landed on the track): the thumb keeps that grab while it is dragged.
+	scrollDrag bool
+	scrollGrab int
 }
 
 func newChatModel(session *ChatSession, sink *ui.TerminalOutputSink, history []string, sp ui.SuggestionProvider) chatModel {
@@ -289,11 +295,15 @@ func (m chatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			m.hover = m.hitAt(msg.X, msg.Y)
 			// The expandable rows of the transcript are buttons too: hover is
-			// what tells the user the marker can be clicked.
-			if m.hover == hoverNone {
-				m.transcript.HoverAt(msg.X, msg.Y)
-			} else {
+			// what tells the user the marker can be clicked. The scrollbar is
+			// drawn over the row, so nothing under it lights up.
+			switch {
+			case m.hover != hoverNone:
 				m.transcript.ClearHover()
+			case m.scrollBarRow(msg.X, msg.Y) >= 0:
+				m.transcript.ClearHover()
+			default:
+				m.transcript.HoverAt(msg.X, msg.Y)
 			}
 			return m, nil
 		}
@@ -316,6 +326,20 @@ func (m chatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, m.toggleAutoModeCmd()
 			case hoverScrollBack:
 				m.transcript.Follow()
+				m.hover = hoverNone
+				return m, nil
+			}
+			// A press on the scrollbar drags its thumb: it moves the window
+			// instead of starting a text selection over the rows it covers.
+			if row := m.scrollBarRow(msg.X, msg.Y); row >= 0 {
+				m.transcript.SelectionClear()
+				m.inputSel.clear()
+				m.scrollDrag = true
+				m.scrollGrab = -1
+				if grab, onThumb := m.transcript.ThumbGrab(row); onThumb {
+					m.scrollGrab = grab
+				}
+				m.transcript.ScrollToRow(row, m.scrollGrab)
 				m.hover = hoverNone
 				return m, nil
 			}
@@ -348,6 +372,17 @@ func (m chatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 		if msg.Button == tea.MouseButtonLeft || msg.Action == tea.MouseActionRelease {
+			// A drag of the scrollbar keeps scrolling wherever the pointer
+			// wanders: it is the bar's own gesture, never a text selection.
+			if m.scrollDrag {
+				switch msg.Action {
+				case tea.MouseActionMotion:
+					m.transcript.ScrollToRow(m.scrollBarTarget(msg.Y), m.scrollGrab)
+				case tea.MouseActionRelease:
+					m.scrollDrag = false
+				}
+				return m, nil
+			}
 			// A drag that began on the input bar stays there: its rows are
 			// redrawn from the model on every frame and end where it does.
 			if m.inputSel.active {
@@ -419,6 +454,10 @@ func (m chatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, tea.Quit
 		}
 		m.generating = true
+		// The generating hint is animated (the spinner glyph and the colour
+		// sweeping over it), and nothing else may be ticking yet: the first
+		// token can be seconds away.
+		cmds = append(cmds, m.scheduleSpinnerTick())
 		// A ctrl+c that no turn consumed (a command that never started a turn)
 		// must not abort this one: every submit begins with an empty latch.
 		m.session.clearInterrupt()
@@ -579,7 +618,9 @@ func (m chatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.subagentPanel != nil {
 			m.subagentPanel.Tick()
 			cmds = append(cmds, m.scheduleSpinnerTick())
-		} else if m.spinnerLabel != "" || m.diffActive {
+		} else if m.spinnerLabel != "" || m.diffActive || m.generating {
+			// A turn in flight ticks too, even with no label of its own: the
+			// generating hint animates for as long as it is on screen.
 			m.spinnerFrame++
 			cmds = append(cmds, m.scheduleSpinnerTick())
 		}
@@ -852,7 +893,10 @@ func (m chatModel) bottomPartsIndexed() ([]string, int, int) {
 	if m.generating && !m.suppressGeneratingMsg && m.modal == nil {
 		// Enter is not dead while the model works: the display/behaviour
 		// commands still run (see liveSlashCommand), everything else waits.
-		parts = append(parts, ui.DimStyle.Render("generating… /commands still run, ctrl+c to interrupt"))
+		// The colour sweeps over the message with the spinner frame, so the
+		// wait stays visibly alive even before the first token arrives.
+		parts = append(parts, ui.SpinnerFrame(m.spinnerFrame)+" "+
+			ui.SweepText("generating… /commands still run, ctrl+c to interrupt", m.spinnerFrame))
 	}
 	if m.copyNotice != "" {
 		style := ui.DimStyle
@@ -1120,6 +1164,15 @@ func (m chatModel) altScreenView() string {
 			rows = append(rows, strings.Split(body, "\n")...)
 		}
 	}
+	// The scrollbar rides on the transcript rows only: it is where a drag moves
+	// through a conversation longer than the screen, so it must not extend over
+	// the empty rows below nor over the input bar.
+	barRow, barRows := 0, len(rows)
+	if start, size, ok := m.transcript.ScrollBar(); ok && barRows > 0 {
+		rows = ui.DrawScrollBar(rows, m.width, start, size)
+	} else {
+		barRows = 0
+	}
 	indicatorRows := 0
 	if indicator != "" {
 		indicatorRows = 1
@@ -1152,10 +1205,14 @@ func (m chatModel) altScreenView() string {
 		if inputInLive >= 0 {
 			inputRow -= dropped
 		}
+		// The bar lives on the rows that survived the trim, and they start at
+		// row -dropped of the frame.
+		barRow = -dropped
+		barRows = max(0, barRows-dropped)
 	}
 	// The mouse is matched against what was drawn, never against a
 	// recomputation that could disagree with it.
-	m.recordHit(rows, hintRow, statusRow, inputRow, inputRows)
+	m.recordHit(rows, hintRow, statusRow, inputRow, inputRows, barRow, barRows)
 	if m.modal != nil {
 		bottom := height - belowRows
 		ui.SetMouseViewport(m.modal, bottom-ui.MouseViewHeight(m.modal), bottom)
