@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"fyc/types"
+
+	"github.com/charmbracelet/x/ansi"
 )
 
 func TestEstimateTokens(t *testing.T) {
@@ -170,15 +172,36 @@ func TestRescaleContextTokens(t *testing.T) {
 	}
 }
 
-func TestTokenStatsLineShowsFullContextWhenItDiffersFromPrompt(t *testing.T) {
-	// Anthropic reports the cached prompt separately: "prompt" alone would make
-	// the context look tiny next to the compaction threshold.
-	line := tokenStatsLine(&types.StreamResult{PromptTokens: 50, CompletionTokens: 7, CachedTokens: 100000, ContextTokens: 100050}, nil)
-	if !strings.Contains(line, "context:") || !strings.Contains(line, "100050") {
-		t.Fatalf("whole context missing from the stats line: %s", line)
+// The row carries one figure: the part of the last prompt the provider billed at
+// full price, over the whole prompt. The denominator is ContextTokens, the only
+// pool that counts the same thing for every provider.
+func TestTokenStatsLineIsTheCacheMissOfTheLastPrompt(t *testing.T) {
+	line := func(r *types.StreamResult) string { return ansi.Strip(tokenStatsLine(r)) }
+
+	// Anthropic: the prompt itself is the uncached tail.
+	if got := line(&types.StreamResult{PromptTokens: 1200, CachedTokens: 86800, ContextTokens: 88000}); got != "cache miss: 1.2k/88k" {
+		t.Fatalf("anthropic miss = %q", got)
 	}
-	plain := tokenStatsLine(&types.StreamResult{PromptTokens: 50, CompletionTokens: 7, ContextTokens: 50}, nil)
-	if strings.Contains(plain, "context:") {
-		t.Fatalf("an identical prompt/context must not be repeated: %s", plain)
+	// Anthropic's first cached request: nothing was reused yet, so the whole
+	// prompt (cache writes included) is a miss.
+	if got := line(&types.StreamResult{PromptTokens: 400, CacheWriteTokens: 19600, ContextTokens: 20000}); got != "cache miss: 20k/20k" {
+		t.Fatalf("cache write counted as a hit = %q", got)
+	}
+	// OpenAI-compatible / Responses / Gemini: the prompt already includes the
+	// cached part.
+	if got := line(&types.StreamResult{PromptTokens: 48000, CachedTokens: 45000, ContextTokens: 48000}); got != "cache miss: 3k/48k" {
+		t.Fatalf("openai miss = %q", got)
+	}
+	// A provider that never reports caching says nothing: its whole prompt is
+	// not a miss, it is simply uncached.
+	if got := line(&types.StreamResult{PromptTokens: 48000, ContextTokens: 48000}); got != "" {
+		t.Fatalf("a silent provider still advertised %q", got)
+	}
+	if got := line(nil); got != "" {
+		t.Fatalf("a missing result advertised %q", got)
+	}
+	// A count that disagrees with itself saturates instead of going negative.
+	if miss, total, ok := cacheMissTokens(&types.StreamResult{PromptTokens: 100, CachedTokens: 500, ContextTokens: 100}); !ok || miss != 0 || total != 100 {
+		t.Fatalf("cacheMissTokens = %d/%d (%v)", miss, total, ok)
 	}
 }

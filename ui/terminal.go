@@ -172,7 +172,7 @@ func RenderContextBar(used, max int) string {
 	return fmt.Sprintf("%s %s %s",
 		bar,
 		fill.Render(fmt.Sprintf("%d%%", int(math.Round(ratio*100)))),
-		InfoStyle.Render(formatTokenCount(used)+"/"+formatTokenCount(max)),
+		InfoStyle.Render(FormatTokenCount(used)+"/"+FormatTokenCount(max)),
 	)
 }
 
@@ -245,9 +245,9 @@ func StatusRule(label string, width int) string {
 	return SeparatorStyle.Render(strings.Repeat(ruleRune, cells)) + " " + label
 }
 
-// formatTokenCount shortens a token figure for the status rows: 812, 53.7k,
+// FormatTokenCount shortens a token figure for the status rows: 812, 53.7k,
 // 128k, 1.2M. One decimal is kept only when it says something.
-func formatTokenCount(n int) string {
+func FormatTokenCount(n int) string {
 	if n <= 0 {
 		return "0"
 	}

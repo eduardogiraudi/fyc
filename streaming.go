@@ -178,10 +178,10 @@ func streamProviderLoop(s *ChatSession, opts streamOptions, cfg config.Config, p
 			sinkLine(sink, ui.InfoStyle.Render("[turn aborted — running command stopped]"))
 			return
 		}
-		printProviderAndTokenStats(sink, cfg, result, s)
+		printProviderAndTokenStats(sink, cfg, result)
 	}
 
-	printProviderAndTokenStats(sink, cfg, lastResult, s)
+	printProviderAndTokenStats(sink, cfg, lastResult)
 
 	// Refresh the custom status-bar hook (if any). It runs independently of the
 	// token stats (some providers report no prompt tokens) and never blocks the
@@ -371,7 +371,7 @@ func assignToolCallID(s *ChatSession, i int, callID string) {
 	}
 }
 
-func printProviderAndTokenStats(sink types.OutputSink, cfg config.Config, result *types.StreamResult, s *ChatSession) {
+func printProviderAndTokenStats(sink types.OutputSink, cfg config.Config, result *types.StreamResult) {
 	if result == nil || (result.PromptTokens <= 0 && result.ContextTokens <= 0) {
 		return
 	}
@@ -381,7 +381,7 @@ func printProviderAndTokenStats(sink types.OutputSink, cfg config.Config, result
 	}
 	providerInfo := cfg.ProviderInfo()
 	providerLine := ui.RenderProviderInfo(providerInfo, currentTemperatureLabel(), modeStr)
-	tokenLine := tokenStatsLine(result, s)
+	tokenLine := tokenStatsLine(result)
 	sink.WriteStats(providerLine, tokenLine)
 	if us, ok := sink.(types.UsageSink); ok {
 		us.WriteUsage(usageOf(cfg, result))
@@ -562,46 +562,41 @@ func responseTruncated(reason string) bool {
 	return false
 }
 
-// tokenStatsLine returns the formatted string with token stats.
-// "prompt" keeps the provider's wire semantics (Anthropic counts only the
-// uncached tail there); "context" is the whole prompt, cached part included, and
-// is the figure the compaction threshold is compared with (see tokens.go).
-func tokenStatsLine(result *types.StreamResult, s *ChatSession) string {
-	if result == nil {
+// tokenStatsLine returns the one figure the status row still carries besides
+// the context gauge: the cache miss of the last request, over the whole prompt.
+// Completion, cache reads/writes and the context size were dropped from the row
+// — the gauge already shows the context, and the rest is a per-request detail
+// nobody acts on. An empty string means the provider said nothing about caching.
+func tokenStatsLine(result *types.StreamResult) string {
+	miss, total, ok := cacheMissTokens(result)
+	if !ok {
 		return ""
 	}
-	cacheInfo := ""
-	if result.CachedTokens > 0 {
-		cacheInfo += fmt.Sprintf(" %s %s %s",
-			ui.InfoStyle.Render("| cache hit:"),
-			ui.OkStyle.Render(fmt.Sprintf("%d", result.CachedTokens)),
-			ui.InfoStyle.Render("tokens"),
-		)
-	}
-	if result.CacheWriteTokens > 0 {
-		cacheInfo += fmt.Sprintf(" %s %s %s",
-			ui.InfoStyle.Render("| cache write:"),
-			ui.OkStyle.Render(fmt.Sprintf("%d", result.CacheWriteTokens)),
-			ui.InfoStyle.Render("tokens"),
-		)
-	}
-	contextInfo := ""
-	if result.ContextTokens > 0 && result.ContextTokens != result.PromptTokens {
-		contextInfo = fmt.Sprintf(" %s %s %s",
-			ui.InfoStyle.Render("| context:"),
-			ui.OkStyle.Render(fmt.Sprintf("%d", result.ContextTokens)),
-			ui.InfoStyle.Render("tokens"),
-		)
-	}
+	// The gauge's own text colour: the two figures belong to the same read-out.
+	return ui.InfoStyle.Render("cache miss: " + ui.FormatTokenCount(miss) + "/" + ui.FormatTokenCount(total))
+}
 
-	return fmt.Sprintf("%s %s %s %s %s %s%s%s",
-		ui.InfoStyle.Render("Tokens:"),
-		ui.OkStyle.Render(fmt.Sprintf("%d", result.PromptTokens)),
-		ui.InfoStyle.Render("prompt"),
-		ui.InfoStyle.Render(" | "),
-		ui.OkStyle.Render(fmt.Sprintf("%d", result.CompletionTokens)),
-		ui.InfoStyle.Render("completion"),
-		cacheInfo,
-		contextInfo,
-	)
+// cacheMissTokens is the part of the last prompt billed at full price: the whole
+// prompt minus the cache reads. ContextTokens holds that whole prompt for every
+// provider (Anthropic reports only the uncached tail as its prompt, while the
+// OpenAI-compatible, Responses and Gemini counts include the cached part), so it
+// is the only denominator that means the same thing everywhere. Caching is only
+// claimed when the provider reported something about it: a provider that never
+// caches must not look like a total miss.
+func cacheMissTokens(result *types.StreamResult) (miss, total int, ok bool) {
+	if result == nil {
+		return 0, 0, false
+	}
+	total = result.ContextTokens
+	if total <= 0 {
+		total = result.PromptTokens
+	}
+	if total <= 0 || (result.CachedTokens <= 0 && result.CacheWriteTokens <= 0) {
+		return 0, 0, false
+	}
+	miss = total - result.CachedTokens
+	if miss < 0 {
+		miss = 0
+	}
+	return miss, total, true
 }

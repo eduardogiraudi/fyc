@@ -27,7 +27,7 @@ func TestModalMouseAnswersWithoutSelectingTranscript(t *testing.T) {
 		m.width, m.height = size[0], size[1]
 		m.enableAltScreen([]string{"previous output"})
 		m.statsProviderInfo = "provider · Mode: manual"
-		m.statsTokenText = "tokens"
+		m.statsMissText = "tokens"
 		m, reply := openModal(t, m, []string{"Allow", "Deny"})
 		x, y := modalCell(t, m, "Deny")
 		next, cmd := m.Update(press(x, y))

@@ -55,8 +55,8 @@ func TestFormatTokenCount(t *testing.T) {
 		128000: "128k", 200000: "200k", 1200000: "1.2M",
 	}
 	for n, want := range cases {
-		if got := formatTokenCount(n); got != want {
-			t.Fatalf("formatTokenCount(%d) = %q, want %q", n, got, want)
+		if got := FormatTokenCount(n); got != want {
+			t.Fatalf("FormatTokenCount(%d) = %q, want %q", n, got, want)
 		}
 	}
 }

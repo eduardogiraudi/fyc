@@ -11,14 +11,15 @@ import (
 
 // The input bar is bracketed by two rules: the upper one is interrupted where
 // the provider values begin, the lower one is whole and the last row of the
-// frame carries the token stats (left) and the context gauge (right). The bar
-// itself keeps two rows by default.
+// frame carries the hook (left) and the cache miss next to the context gauge
+// (right). The bar itself keeps two rows by default.
 func TestInputBarIsBracketedByRules(t *testing.T) {
 	m := newChatModel(nil, nil, nil, nil)
 	m.width, m.height = 70, 12
 	m.enableAltScreen(nil)
 	m.statsProviderInfo = ui.RenderProviderInfo("OpenRouter (gpt-5)", "0.70", "manual")
-	m.statsTokenText = "prompt 3.2k · total 4.3k"
+	m.statsHookText = "main ✓"
+	m.statsMissText = "cache miss: 3.2k/48k"
 	m.contextUsed, m.contextMax = 64000, 128000
 
 	rows := strings.Split(m.View(), "\n")
@@ -39,17 +40,24 @@ func TestInputBarIsBracketedByRules(t *testing.T) {
 		t.Fatalf("the lower rule is not whole: %q", lower)
 	}
 	last := ansi.Strip(rows[m.hit.inputRow+m.hit.inputRows+1])
-	if !strings.HasPrefix(last, "prompt 3.2k") {
-		t.Fatalf("the token stats are not at the left of the last row: %q", last)
+	if !strings.HasPrefix(last, "main ✓") {
+		t.Fatalf("the hook is not at the left of the last row: %q", last)
 	}
-	if !strings.HasSuffix(last, "50% 64k/128k") {
-		t.Fatalf("the gauge is not at the right of the last row: %q", last)
+	if !strings.Contains(last, "50% 64k/128k") {
+		t.Fatalf("the gauge is missing from the last row: %q", last)
+	}
+	// The cache miss sits at the edge, to the right of the gauge it belongs with,
+	// and takes the gauge figures' own colour (InfoStyle, never the accent).
+	if !strings.HasSuffix(last, "cache miss: 3.2k/48k") {
+		t.Fatalf("the cache miss is not at the right of the gauge: %q", last)
 	}
 	if ui.DisplayWidth(last) != m.width {
 		t.Fatalf("the last row occupies %d cells, want %d", ui.DisplayWidth(last), m.width)
 	}
-	if last := rows[m.hit.inputRow+m.hit.inputRows+1]; !strings.HasSuffix(last, "64k/128k\x1b[0m") && !strings.HasSuffix(last, "64k/128k") {
-		t.Fatalf("the gauge is not the tail of the row: %q", last)
+	// Coloured exactly like the gauge's own figures, whatever the terminal's
+	// colour profile is: the expected string is rendered by the same style.
+	if raw := rows[m.hit.inputRow+m.hit.inputRows+1]; !strings.HasSuffix(raw, ui.InfoStyle.Render("cache miss: 3.2k/48k")) {
+		t.Fatalf("the cache miss does not carry the gauge's colour: %q", raw)
 	}
 }
 

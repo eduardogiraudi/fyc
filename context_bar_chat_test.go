@@ -44,10 +44,28 @@ func TestContextGaugeUnderProviderLine(t *testing.T) {
 		t.Fatalf("gauge is not pushed to the right edge: %q", bar)
 	}
 
+	// A model the catalog does not describe gets no gauge — a bar without a
+	// maximum would be a lie — but the row stays and carries the same figure as
+	// a bare number, so the last row is never empty.
 	m.contextMax = 0
 	parts, _, inputIdx = m.bottomPartsIndexed()
+	if len(parts) != inputIdx+3 {
+		t.Fatalf("the row under the rule is missing: %q", ansi.Strip(strings.Join(parts, "\n")))
+	}
+	row := ansi.Strip(parts[inputIdx+2])
+	if strings.ContainsAny(row, "░█") || strings.Contains(row, "%") {
+		t.Fatalf("a window the catalog does not document still drew a gauge: %q", row)
+	}
+	if !strings.HasSuffix(row, "context 64k") {
+		t.Fatalf("the context figure did not take the gauge's place: %q", row)
+	}
+
+	// Without a window and without usage there is nothing to say: the row goes
+	// away with its content.
+	m.contextUsed = 0
+	parts, _, inputIdx = m.bottomPartsIndexed()
 	if len(parts) != inputIdx+2 {
-		t.Fatalf("a model with no documented window must not draw a gauge: %q", ansi.Strip(strings.Join(parts, "\n")))
+		t.Fatalf("an empty context still drew a row: %q", ansi.Strip(strings.Join(parts, "\n")))
 	}
 }
 

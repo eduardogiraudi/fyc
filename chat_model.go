@@ -52,8 +52,11 @@ type chatModel struct {
 	// cursorBlinkScheduled keeps one blink ticker alive at a time.
 	cursorBlinkScheduled bool
 	statsProviderInfo    string
-	statsTokenText       string
-	statsHookText        string
+	// statsMissText is the cache miss of the last request ("cache miss: 3.2k/48k"),
+	// drawn next to the context gauge it belongs with. Empty when the provider
+	// reported nothing about caching.
+	statsMissText string
+	statsHookText string
 	// contextUsed/contextMax feed the context gauge drawn under the provider
 	// line. Both are re-measured on every stats update (a finished turn, a
 	// model switch, a settings change) instead of at render time: the estimate
@@ -686,7 +689,7 @@ func (m chatModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.statsProviderInfo = msg.ProviderInfo
 		}
 		if msg.TokenStats != "" {
-			m.statsTokenText = msg.TokenStats
+			m.statsMissText = msg.TokenStats
 		}
 		// The stats arrive at the end of a turn and on every change of the
 		// provider row (model switch, temperature, auto mode), which is exactly
@@ -926,26 +929,44 @@ func (m chatModel) bottomPartsIndexed() ([]string, int, int) {
 		parts = append(parts, m.inputView())
 	}
 	// The input bar is bracketed: the rule under it is never interrupted, and
-	// the last row carries the hook and the token stats on the left, with the
+	// the last row carries the hook on the left, with the cache miss and the
 	// context gauge pushed to the right edge. Each part is optional: the gauge
-	// disappears when the catalog does not document the window, the stats when
-	// no request has reported tokens yet.
+	// disappears when the catalog does not document the window (a bare context
+	// figure takes its place), the cache miss when the provider reported
+	// nothing about caching.
 	parts = append(parts, ui.Rule(m.width))
-	if row := ui.JoinRow(m.bottomLeftText(), ui.RenderContextBar(m.contextUsed, m.contextMax), m.width); row != "" {
+	if row := ui.JoinRow(m.hookText(), m.contextStatusText(), m.width); row != "" {
 		parts = append(parts, row)
 	}
 	return parts, statusIdx, inputIdx
 }
 
-// bottomLeftText is what the last row of the frame carries before the gauge: the
-// status-bar hook line and, to its right, the token stats of the last request.
-func (m chatModel) bottomLeftText() string {
-	var parts []string
-	if m.statsHookText != "" {
-		parts = append(parts, ui.HookStyle.Render(m.statsHookText))
+// hookText is what the last row of the frame carries before the right-hand
+// values: the custom status-bar hook line.
+func (m chatModel) hookText() string {
+	if m.statsHookText == "" {
+		return ""
 	}
-	if m.statsTokenText != "" {
-		parts = append(parts, ui.InfoStyle.Render(m.statsTokenText))
+	return ui.HookStyle.Render(m.statsHookText)
+}
+
+// contextStatusText is the right end of the last row: what the next request
+// would carry — the gauge when the catalog documents the window, a bare figure
+// when it does not, because a gauge without a maximum would be a lie and the row
+// would otherwise be empty for every model the catalog does not describe — and
+// then the cache miss of the last request, already styled by tokenStatsLine in
+// the gauge's own text colour (the two belong to the same read-out).
+func (m chatModel) contextStatusText() string {
+	var parts []string
+	right := ui.RenderContextBar(m.contextUsed, m.contextMax)
+	if right == "" && m.contextUsed > 0 {
+		right = ui.InfoStyle.Render("context " + ui.FormatTokenCount(m.contextUsed))
+	}
+	if right != "" {
+		parts = append(parts, right)
+	}
+	if m.statsMissText != "" {
+		parts = append(parts, m.statsMissText)
 	}
 	return strings.Join(parts, "  ")
 }
