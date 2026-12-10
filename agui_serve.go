@@ -526,6 +526,7 @@ func runServe(args []string) error {
 		MaxThreads:         *maxThreads,
 		Interactions:       broker,
 		InteractionTimeout: *interactionTimeout,
+		Commands:           runner,
 		Logger:             logger,
 	}, runner)
 }

@@ -241,20 +241,34 @@ func tuiApproval(req InteractionRequest) InteractionResponse {
 	}
 }
 
+// customAnswerLabel is the extra selector row that opens the free-text prompt
+// of an allow_input question.
+const customAnswerLabel = "[type custom...]"
+
 func tuiQuestions(req InteractionRequest) (InteractionResponse, error) {
 	answers := make([]string, 0, len(req.Questions))
 	for _, q := range req.Questions {
 		switch {
 		case len(q.Options) > 0 && q.AllowInput:
-			optionsWithCustom := append(append([]string{}, q.Options...), "[type custom...]")
-			idx := ui.SelectOption(q.Question, optionsWithCustom)
-			switch {
-			case idx < 0:
-				return InteractionResponse{}, ErrInteractionCanceled
-			case idx == len(q.Options):
-				answers = append(answers, ui.InputText(q.Question+" (custom)"))
-			default:
-				answers = append(answers, q.Options[idx])
+			optionsWithCustom := append(append([]string{}, q.Options...), customAnswerLabel)
+			for {
+				idx := ui.SelectOption(q.Question, optionsWithCustom)
+				if idx < 0 {
+					return InteractionResponse{}, ErrInteractionCanceled
+				}
+				if idx < len(q.Options) {
+					answers = append(answers, q.Options[idx])
+					break
+				}
+				// Esc at the custom prompt goes back to the options: the
+				// question is still unanswered, so dropping the whole round
+				// would lose the answers already collected.
+				custom, ok := ui.InputLine(q.Question + " (custom)")
+				if !ok {
+					continue
+				}
+				answers = append(answers, custom)
+				break
 			}
 		case len(q.Options) > 0:
 			idx := ui.SelectOption(q.Question, q.Options)

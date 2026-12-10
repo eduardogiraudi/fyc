@@ -41,6 +41,10 @@ type Options struct {
 	// InteractionTimeout is the answer budget for each parked interaction
 	// (level 1) and the TTL of each interrupt (level 2, default 5m).
 	InteractionTimeout time.Duration
+	// Commands exposes the slash commands a client without a terminal may run
+	// (see CommandRunner). Nil leaves the control endpoints unserved, so a
+	// backend that has no session behind it cannot advertise commands.
+	Commands CommandRunner
 	// Logger receives server-level messages; nil silences them.
 	Logger *log.Logger
 }
@@ -115,6 +119,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /runs/{runId}/interactions/{interactionId}", s.handleInteraction)
 	mux.HandleFunc("GET /control/policy", s.handlePolicy)
 	mux.HandleFunc("POST /control/policy", s.handlePolicy)
+	// The command routes are registered without a method so a CORS preflight
+	// reaches the handler, which answers it like the policy endpoint does.
+	mux.HandleFunc("/control/commands", s.handleCommands)
+	mux.HandleFunc("/control/command", s.handleCommand)
 	mux.HandleFunc("/", s.handleRun)
 	return mux
 }
@@ -139,17 +147,7 @@ func (s *Server) handleHealthz(w http.ResponseWriter, r *http.Request) {
 // even inside a run already in flight — the same behaviour as the terminal's
 // ctrl+o switch, but scoped to the conversation instead of the process.
 func (s *Server) handlePolicy(w http.ResponseWriter, r *http.Request) {
-	corsApplied := s.applyCORS(w, r)
-	if r.Method == http.MethodOptions {
-		if corsApplied {
-			w.WriteHeader(http.StatusNoContent)
-			return
-		}
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-	if !s.authorized(r) {
-		http.Error(w, "unauthorized", http.StatusUnauthorized)
+	if !s.controlPreflight(w, r) {
 		return
 	}
 	switch r.Method {

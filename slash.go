@@ -651,21 +651,73 @@ func liveSlashCommand(input string) bool {
 	return false
 }
 
+// headlessSlashCommands are the commands a client with no terminal may run
+// through the AG-UI control plane, with the usage line a palette shows.
+//
+// Everything that opens a selector, an editor or the session menu is left out:
+// a headless sink answers a selector with its first option, so /model would
+// switch to whatever model happened to be listed first. /cd is left out as
+// well, because it rewrites the sandbox envelope and the system prompt of a
+// conversation that is already running. The list is an allowlist for the same
+// reason liveSlashCommands is one: a new command stays unreachable until it is
+// added on purpose.
+var headlessSlashCommands = []struct{ Name, Usage string }{
+	{"/help", "/help"},
+	{"/airplane", "/airplane [on|off]"},
+	{"/mode", "/mode [name]"},
+	{"/temp", "/temp [value|omit]"},
+	{"/sub", "/sub [on|off]"},
+	{"/usage", "/usage"},
+	{"/clear", "/clear"},
+	{"/compact", "/compact"},
+}
+
+// headlessCommandName returns the command word of input and whether a client
+// without a terminal may run it. Matching is on the word alone, so arguments
+// ("/temp 0.8") are fine while a prompt that merely starts with a path is not.
+func headlessCommandName(input string) (string, bool) {
+	name := strings.TrimSpace(input)
+	if i := strings.IndexAny(name, " \t\n"); i >= 0 {
+		name = name[:i]
+	}
+	for _, cmd := range headlessSlashCommands {
+		if name == cmd.Name {
+			return name, true
+		}
+	}
+	return name, false
+}
+
+// headlessCommandRewritesHistory reports whether a headless command changes the
+// conversation, so a client knows to read it back instead of only showing what
+// the command printed.
+func headlessCommandRewritesHistory(name string) bool {
+	return name == "/clear" || name == "/compact"
+}
+
 // runLiveCommand runs a command beside a running generation and returns what it
 // printed instead of committing it to the transcript: the chat shows it as a
-// transient notice above the input (see chatModel.notice). Live commands are
-// serialized because the redirection is session state, and the capture only
-// exists while one of them runs.
+// transient notice above the input (see chatModel.notice).
 func (s *ChatSession) runLiveCommand(input string) string {
+	_, output := s.runCapturedCommand(input)
+	return output
+}
+
+// runCapturedCommand runs a command with its output redirected into a capture
+// sink and reports what it printed. The caller decides where that text belongs:
+// the chat shows it as a transient notice, the AG-UI control plane returns it
+// as the answer to the request. Live commands and control-plane commands share
+// the redirection because it is session state, so they are serialized together.
+func (s *ChatSession) runCapturedCommand(input string) (handled bool, output string) {
 	s.liveCommandMu.Lock()
 	defer s.liveCommandMu.Unlock()
 	capture := ui.NewCaptureSink(s.Sink)
 	s.liveCommandSink = capture
 	defer func() { s.liveCommandSink = nil }()
 	if handled, _ := handleSlashCommand(input, s); !handled {
-		return ""
+		return false, ""
 	}
-	return capture.Text()
+	return true, capture.Text()
 }
 
 // handleSessionsCommand opens the interactive session manager. It is the single
